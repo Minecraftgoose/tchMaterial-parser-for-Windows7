@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 # 下载管理窗口：本次运行的全部下载任务、可对单个任务执行的操作，以及可复制的错误详情
-# 所有 Tk 操作仅在主线程执行；本文件同步自上游 v4.4，仅做 Python 3.8 语法适配
 
 from __future__ import annotations
 

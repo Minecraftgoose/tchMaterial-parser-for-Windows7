@@ -6,3 +6,4 @@ sv-ttk==2.6.0
 pywin32==311        
 typing_extensions==4.13.2
 urllib3==2.2.3     
+pycryptodome==3.24.1

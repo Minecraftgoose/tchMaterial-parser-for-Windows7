@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tchMaterial-parser-for-Windows7"
-version = "4.4+win7"
+version = "4.5"
 description = "国家中小学智慧教育平台 资源下载工具"
 readme = "README.md"
 requires-python = ">=3.8,<3.9"
@@ -17,6 +17,7 @@ dependencies = [
     "pillow>=10,<13",
     "psutil>=5.9,<8",
     "pypdf>=5,<7",
+    "pycryptodome>=3.24.1,<4",
     "requests>=2.31,<3",
     "sv-ttk>=2.6,<3",
     "pywin32>=306,<312",

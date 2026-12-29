@@ -54,7 +54,9 @@ def main() -> None: # 程序入口：初始化界面并进入主循环
         messagebox.showwarning("警告", "获取资源列表失败，请手动填写资源链接，或重新打开本程序") # 弹出警告窗口
 
     # GUI
-    root = tk.Tk()
+    # 默认类名 Tk 为所有 Tkinter 程序共用，Linux 桌面无法据此关联本程序的 .desktop 文件与图标；
+    # Tk 会将类名转为首字母大写、其余小写，即 WM_CLASS 为 ("tchmaterial-parser", "Tchmaterial-parser")
+    root = tk.Tk(className="tchmaterial-parser")
 
     # 主窗口、界面字体与缩放因子由本函数创建，但其余模块也要用到，
     # 因此在此写入对应模块，供它们通过 runtime.root、runtime.ui_scale 等访问
@@ -79,9 +81,14 @@ def main() -> None: # 程序入口：初始化界面并进入主循环
         # 源码运行时直接读取 assets 中的原图；打包后由 spec 的 datas 收集到相同的相对路径
         with Image.open(resource_path("assets", "window_icon.png")) as icon:
             icon_image = icon.copy()
-        photo = ImageTk.PhotoImage(icon_image)
-        root.iconphoto(True, photo)
-        setattr(root, "_icon_ref", photo) # 为防止图片被垃圾回收，保存引用
+        ico_path = resource_path("assets", "icon.ico")
+        if ico_path.is_file():
+            # Windows 任务栏取窗口类的默认图标，iconphoto 改不到它，任务栏仍显示 Tk 的羽毛图标；改用含多尺寸的 .ico 设为默认图标
+            root.iconbitmap(default=str(ico_path))
+        else:
+            photo = ImageTk.PhotoImage(icon_image)
+            root.iconphoto(True, photo)
+            setattr(root, "_icon_ref", photo) # 为防止图片被垃圾回收，保存引用
         return icon_image
 
     icon_image = set_icon() # 设置窗口图标
@@ -265,6 +272,11 @@ def main() -> None: # 程序入口：初始化界面并进入主循环
     bookmark_checkbox = ttk.Checkbutton(button_frame, text="添加 PDF 书签", variable=bookmark_var, style=theme.SWITCH_STYLE)
     bookmark_checkbox.pack(side="left", padx=(scaled(16), 0))
 
+    # 开关：解析时包含配套音频
+    audio_var = tk.BooleanVar(value=True)
+    audio_checkbox = ttk.Checkbutton(button_frame, text="包含配套音频", variable=audio_var, style=theme.SWITCH_STYLE)
+    audio_checkbox.pack(side="left", padx=(scaled(16), 0))
+
     # 按钮：下载（作为主要操作，使用强调色）
     download_btn = ttk.Button(button_frame, text="下载", style=theme.ACCENT_BUTTON_STYLE, width=9, command=download_panel.download)
     download_btn.pack(side="right")
@@ -274,7 +286,7 @@ def main() -> None: # 程序入口：初始化界面并进入主循环
     copy_btn.pack(side="right", padx=(0, scaled(8)))
 
     # 下载相关的控件全部就位后，写入下载面板模块，供其中的解析与下载流程使用
-    download_panel.bind_widgets(url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label)
+    download_panel.bind_widgets(url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label, audio_var)
     download_panel.monitor_downloads() # 主线程定时刷新进度与下载管理窗口
 
     # 最后打包内容区，使其占据剩余的全部空间

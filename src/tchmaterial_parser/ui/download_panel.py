@@ -6,13 +6,14 @@ from __future__ import annotations
 import os, re, threading, time, traceback
 import tkinter as tk
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from tkinter import ttk, messagebox, filedialog
 from urllib.parse import urlsplit, urlunsplit
 from xml.etree import ElementTree
 
-from requests import RequestException
+from requests.exceptions import ChunkedEncodingError, ConnectionError, RequestException, Timeout
 
 from . import runtime
 from .runtime import thread_it, ui_call
@@ -21,12 +22,16 @@ from ..api import ResourceInfo, parse
 from ..bookmarks import add_bookmarks
 from ..network import REQUEST_TIMEOUT, request_headers, session
 from ..platform_utils import print_error
+from ..staged_download import stage_download
 
 download_states: list[dict] = [] # 初始化下载状态
 PRIVATE_DOWNLOAD_HOSTS = tuple(f"r{index}-ndr-private.ykt.cbern.com.cn" for index in range(1, 4))
 # 私有 CDN 在短时间连打时会回 400（有时带 InvalidArgument，有时几乎空包）。
 # 立刻换 r2/r3 只会把限流打得更死；同地址稍等再签一次即可。
 _400_RETRY_DELAYS = (1.0, 3.0)
+# 传输中断（连接被重置、分块编码被截断）时保留已写入的 .tmp，带 Range 从断点续传。
+_RESUME_RETRY_DELAYS = (1.0, 3.0, 5.0)
+_TRANSPORT_ERRORS = (ConnectionError, Timeout, ChunkedEncodingError)
 _MIN_REQUEST_INTERVAL = 0.2
 # 批量下载时限制同时占用私有 CDN 的任务数，避免 GUI 一开十几个线程又打出 400。
 _download_slots = threading.BoundedSemaphore(3)
@@ -38,9 +43,15 @@ _batch_running = False
 _parsing_download = False
 _parsing_copy = False
 _manager_window = None
+audio_var: tk.BooleanVar | None = None
 
 class DownloadStopped(Exception):
     """用户主动停止，不作为下载错误展示。"""
+
+
+class DownloadConnectionError(RuntimeError):
+    """可重试的连接失败，错误文案已经过脱敏。"""
+
 
 def redact_access_token(text: str) -> str:
     """隐藏查询串里可能残留的 accessToken，以及详情中可能整段出现的凭据本身。"""
@@ -72,10 +83,13 @@ def _pace_request() -> None:
             time.sleep(wait)
         _last_request_at = time.monotonic()
 
-def request_download(url: str, cancel: threading.Event | None = None):
-    """请求资源并在镜像出错时自动切换，返回最终响应和已尝试的无凭据地址。
+def request_download(
+    url: str, cancel: threading.Event | None = None, offset: int = 0,
+    if_range: str | None = None, resume_url: str | None = None,
+):
+    """请求资源并在镜像出错时自动切换，返回最终响应和已尝试的地址。
 
-    鉴权只放在 request_headers 生成的 X-ND-AUTH 里，URL 保持原样。
+    登录凭据由 request_headers 按目标地址生成，URL 保持原样。
     官网谁拼 ?accessToken=：不是 UC SDK，是阅读器。普通教材用站点 pdf.js，不拼；
     专题课用 x-edu-microapp-detail 的 docplayer，会拼，但头里仍有按完整 URL
     现算的 MAC。我们的抉择是永远不拼，避免 2efcd89 那种无效 Token 进查询串
@@ -86,8 +100,10 @@ def request_download(url: str, cancel: threading.Event | None = None):
     attempted_urls: list[str] = []
     last_response = None
     last_exception: RequestException | None = None
+    mirrors = download_mirror_urls(url)
+    candidates = list(dict.fromkeys([resume_url, *mirrors])) if offset and resume_url else mirrors
 
-    for candidate_url in download_mirror_urls(url):
+    for candidate_url in candidates:
         attempted_urls.append(candidate_url)
         retry = 0
         while True:
@@ -97,9 +113,15 @@ def request_download(url: str, cancel: threading.Event | None = None):
                 raise DownloadStopped()
             try:
                 _pace_request()
+                headers = request_headers(candidate_url)
+                headers["Accept-Encoding"] = "identity" # 让 Range 的字节位置与写入文件的字节位置一致
+                if offset and candidate_url == resume_url: # 镜像切换时获取完整文件
+                    headers["Range"] = f"bytes={offset}-"
+                    if if_range:
+                        headers["If-Range"] = if_range
                 response = session.get(
                     candidate_url,
-                    headers=request_headers(candidate_url),
+                    headers=headers,
                     stream=True,
                     timeout=REQUEST_TIMEOUT,
                 )
@@ -116,6 +138,8 @@ def request_download(url: str, cancel: threading.Event | None = None):
 
             # 401/403 换镜像也过不了。400 多半是突发限流，连打镜像会更糟。
             if response.status_code in (401, 403):
+                if candidate_url not in mirrors: # 重定向后的临时地址可能已经失效
+                    break
                 return last_response, attempted_urls
             if response.status_code == 400:
                 if retry < len(_400_RETRY_DELAYS):
@@ -130,7 +154,8 @@ def request_download(url: str, cancel: threading.Event | None = None):
         return last_response, attempted_urls
     if last_exception is not None:
         # requests 的异常文字通常包含完整请求 URL，此处重新包装以清除查询参数中的 Token。
-        raise RuntimeError(redact_access_token(str(last_exception))) from None
+        error_type = DownloadConnectionError if isinstance(last_exception, _TRANSPORT_ERRORS) else RuntimeError
+        raise error_type(redact_access_token(str(last_exception))) from None
     raise RuntimeError("没有可用的下载地址")
 
 def storage_error_code(response) -> str | None:
@@ -235,9 +260,9 @@ def allocate_download_paths(resources: list[ResourceInfo], directory: str) -> li
         allocated_paths.append(candidate)
     return allocated_paths
 
-def bind_widgets(text: tk.Text, bookmark: tk.BooleanVar, button: ttk.Button, copy_button: ttk.Button, progress_bar: ttk.Progressbar, label: ttk.Label) -> None: # 由 app.py 在创建控件后写入
-    global url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label
-    url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label = text, bookmark, button, copy_button, progress_bar, label
+def bind_widgets(text: tk.Text, bookmark: tk.BooleanVar, button: ttk.Button, copy_button: ttk.Button, progress_bar: ttk.Progressbar, label: ttk.Label, audio: tk.BooleanVar | None = None) -> None: # 由 app.py 在创建控件后写入
+    global url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label, audio_var
+    url_text, bookmark_var, download_btn, copy_btn, download_progress_bar, progress_label, audio_var = text, bookmark, button, copy_button, progress_bar, label, audio
 
 def downloads_active() -> bool: # 是否存在尚未完成的下载任务
     return _batch_running or _parsing_download or any(not state["finished"] for state in download_states)
@@ -341,13 +366,16 @@ def parse_urls_in_background(
     urls: list[str],
     bookmarks: bool,
     on_finished: Callable[[list[ResourceInfo], set[str]], None],
+    include_audio: bool = True,
 ) -> None:
     """在后台线程逐条解析链接，完成后回到主线程执行 on_finished(资源列表, 失败链接集合)。
 
     批量选择的链接可能多达上百条，逐条解析需多次网络请求，放在主线程会让界面未响应。
     """
     def worker() -> None:
-        resources_info_list, failed_urls = collect_parsed_resources(parse, urls, bookmarks, show_parse_progress)
+        resources_info_list, failed_urls = collect_parsed_resources(
+            lambda u, bm: parse(u, bm, include_audio), urls, bookmarks, show_parse_progress
+        )
         ui_call(on_finished, resources_info_list, failed_urls)
 
     thread_it(worker)
@@ -388,7 +416,8 @@ def parse_and_copy() -> None: # 解析并复制链接
                 print_error(e)
                 messagebox.showerror("错误", "无法将链接复制到剪贴板，请手动复制。")
 
-    parse_urls_in_background(list(urls), False, copy_urls)
+    include_audio = audio_var.get() if audio_var is not None else True
+    parse_urls_in_background(list(urls), False, copy_urls, include_audio)
 
 def stop_downloads() -> None: # 请求停止当前批次；已下载完成的文件保留，未完成的临时文件删除
     _stop_requested.set()
@@ -470,7 +499,8 @@ def download(urls: list[str] | None = None) -> None: # 下载资源文件；下�
         start_download_batch(download_targets, directory, skip_existing=batch_download)
         show_download_manager()
 
-    parse_urls_in_background(list(urls), bookmark_var.get(), start_downloads)
+    include_audio = audio_var.get() if audio_var is not None else True
+    parse_urls_in_background(list(urls), bookmark_var.get(), start_downloads, include_audio)
 
 def create_download_state(url: str, save_path: str) -> dict:
     return {
@@ -553,66 +583,117 @@ def finish_download_batch(states: list[dict], directory: str) -> None: # 结果�
     _stop_requested.clear() # 停止标志只在一个批次内有效
     refresh_download_progress()
 
+def _resume_bounds(headers: Mapping[str, str], offset: int, known_total: int, etag: str) -> tuple[int, int]:
+    """校验单段 206 响应，返回本段结束后的偏移量和整个文件的大小。"""
+    if headers.get("ETag") != etag:
+        raise ValueError("续传时文件版本不一致，请重新下载")
+
+    match = re.fullmatch(r"bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)", headers.get("Content-Range", ""), re.IGNORECASE)
+    if not match or headers.get("Content-Type", "").lower().startswith("multipart/byteranges"):
+        raise ValueError("服务器未返回有效的续传范围")
+
+    start, end_offset = int(match[1]), int(match[2]) + 1 # Content-Range 的结束位置包含在本段内
+    total = known_total if match[3] == "*" else int(match[3])
+    if start != offset or not start < end_offset <= total or (known_total and total != known_total):
+        raise ValueError("服务器返回的续传范围与已下载的文件不一致")
+    length = headers.get("Content-Length")
+    if length is not None and (not length.isdecimal() or int(length) != end_offset - start):
+        raise ValueError("服务器返回的数据长度与续传范围不一致")
+    return end_offset, total
+
 def download_file(url: str, save_path: str, chapters: list[dict] | None = None, current_state: dict | None = None) -> None: # 下载文件
     if current_state is None: # 保留单独下载文件的调用方式
         current_state = create_download_state(url, save_path)
         download_states.append(current_state)
-    temp_path = f"{save_path}.tmp"
-    temp_created = False
 
     def check_stopped() -> None: # 批次停止或该任务被单独停止时，尽快结束并清理临时文件
         if _stop_requested.is_set() or current_state["cancel"].is_set():
             raise DownloadStopped()
 
-    response = None
     try:
         check_stopped()
         with _download_slots:
             check_stopped()
-            current_state["phase"] = "正在连接"
-            response, attempted_urls = request_download(url, current_state["cancel"])
-            check_stopped()
+            os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+            with stage_download(save_path) as (file, publish):
+                resume_attempt = 0
+                etag = resume_url = None
+                while True:
+                    # 续传必须使用取得原数据的地址及其强 ETag。
+                    offset = current_state["downloaded_size"] if etag else 0
+                    current_state.update(phase="正在续传" if offset else "正在连接", speed=0)
+                    try:
+                        response, attempted_urls = request_download(url, current_state["cancel"], offset, etag, resume_url)
+                        with closing(response):
+                            check_stopped()
+                            if not response.ok:
+                                current_state["failed_reason"] = redact_access_token(download_failure_reason(response, attempted_urls))
+                                break
 
-            if not response.ok: # 服务器返回表示错误的 HTTP 状态码
-                current_state["failed_reason"] = download_failure_reason(response, attempted_urls)
-            else:
-                try:
-                    total = max(0, int(response.headers.get("Content-Length", 0)))
-                except (TypeError, ValueError):
-                    total = 0
-                # iter_content 会解压内容，Content-Length 此时是压缩后的大小，不能用于校验。
-                current_state["total_size"] = 0 if response.headers.get("Content-Encoding") else total
-                current_state["phase"] = "下载中"
-                sampled_at, sampled_size = time.monotonic(), 0
-                current_state["last_received"] = sampled_at
+                            # iter_content 会解压内容，压缩响应的字节位置不能用于续传。
+                            encoded = response.headers.get("Content-Encoding", "").lower() not in ("", "identity")
+                            if response.status_code == 206:
+                                if not offset or not etag or response.url != resume_url or encoded:
+                                    raise ValueError("服务器返回了无法安全续传的部分内容")
+                                end_offset, total = _resume_bounds(response.headers, offset, current_state["total_size"], etag)
+                                if file.seek(0, os.SEEK_END) != offset:
+                                    raise OSError("下载临时文件大小已改变，请重新下载")
+                            elif response.status_code == 200: # 首次下载，或服务器重新发送完整文件
+                                offset = current_state["downloaded_size"] = 0
+                                file.seek(0)
+                                file.truncate()
+                                tag = response.headers.get("ETag", "")
+                                etag = tag if not encoded and re.fullmatch(r'"[^"\s]*"', tag) else None
+                                resume_url = response.url if etag else None
+                                try:
+                                    total = 0 if encoded else max(0, int(response.headers.get("Content-Length", 0)))
+                                except (TypeError, ValueError):
+                                    total = 0
+                                end_offset = total
+                            else:
+                                raise ValueError(f"服务器返回了意外的 HTTP 状态码 {response.status_code}")
 
-                os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True) # 分类下载时子目录可能尚不存在
-                with open(temp_path, "xb") as file:
-                    temp_created = True
-                    for chunk in response.iter_content( # 分块下载
-                        chunk_size=131072 if current_state["total_size"] < 20971520 else 262144 if current_state["total_size"] < 52428800 else 524288
-                    ):
+                            sampled_at, sampled_size = time.monotonic(), offset
+                            current_state.update(total_size=total, phase="下载中", last_received=sampled_at)
+                            chunk_size = 131072 if total < 20971520 else 262144 if total < 52428800 else 524288
+                            for chunk in response.iter_content(chunk_size=chunk_size):
+                                check_stopped()
+                                if chunk: # 过滤掉 Keep-Alive 块
+                                    if end_offset and current_state["downloaded_size"] + len(chunk) > end_offset:
+                                        raise ValueError("服务器返回的数据超出了预期范围")
+                                    file.write(chunk)
+                                    current_state["downloaded_size"] += len(chunk)
+                                    now = time.monotonic()
+                                    current_state["last_received"] = now
+                                    if now - sampled_at >= 0.5:
+                                        current_state["speed"] = (current_state["downloaded_size"] - sampled_size) / (now - sampled_at)
+                                        sampled_at, sampled_size = now, current_state["downloaded_size"]
+                    except (DownloadConnectionError, *_TRANSPORT_ERRORS):
+                        total = current_state["total_size"]
+                        if 0 < total <= current_state["downloaded_size"] or resume_attempt >= len(_RESUME_RETRY_DELAYS):
+                            raise
+                        current_state["cancel"].wait(_RESUME_RETRY_DELAYS[resume_attempt])
+                        resume_attempt += 1
                         check_stopped()
-                        if chunk: # 过滤掉 Keep-Alive 块
-                            file.write(chunk)
-                            current_state["downloaded_size"] += len(chunk)
-                            now = time.monotonic()
-                            current_state["last_received"] = now
-                            if now - sampled_at >= 0.5:
-                                current_state["speed"] = (current_state["downloaded_size"] - sampled_size) / (now - sampled_at)
-                                sampled_at, sampled_size = now, current_state["downloaded_size"]
-
-                check_stopped()
-                if current_state["total_size"] > 0 and current_state["downloaded_size"] != current_state["total_size"]: # 文件下载不完整
-                    current_state["failed_reason"] = f"文件下载不完整，需下载 {current_state['total_size']} 字节，实际下载 {current_state['downloaded_size']} 字节"
-                else:
-                    if chapters: # 添加书签
-                        current_state["phase"] = "写入书签"
-                        add_bookmarks(temp_path, chapters)
+                        continue
 
                     check_stopped()
-                    os.replace(temp_path, save_path) # 重命名临时文件为目标文件
-                    temp_created = False
+                    if end_offset and current_state["downloaded_size"] != end_offset:
+                        current_state["failed_reason"] = f"文件下载不完整，需下载 {total} 字节，实际下载 {current_state['downloaded_size']} 字节"
+                        break
+                    if end_offset < total: # 服务器只返回了请求范围的一部分，下一次从本段末尾继续
+                        continue
+
+                    file.flush()
+                    if os.fstat(file.fileno()).st_size != current_state["downloaded_size"]:
+                        raise OSError("下载临时文件大小已改变，请重新下载")
+                    if chapters:
+                        current_state["phase"] = "写入书签"
+                        add_bookmarks(file, chapters)
+
+                    check_stopped()
+                    publish()
+                    break
 
     except DownloadStopped:
         current_state["stopped"] = True
@@ -624,17 +705,6 @@ def download_file(url: str, save_path: str, chapters: list[dict] | None = None, 
             current_state["failed_reason"] = redact_access_token(f"无法完成下载：{e}")
             current_state["error_details"] = redact_access_token(traceback.format_exc().rstrip())
     finally:
-        if temp_created:
-            try:
-                os.remove(temp_path)
-            except OSError as error:
-                cleanup_error = redact_access_token(f"无法清理临时文件：{error}")
-                current_state["failed_reason"] = f"{current_state['failed_reason'] or ''}\n{cleanup_error}".strip()
-        if response is not None:
-            try:
-                response.close()
-            except Exception as error:
-                print_error(RuntimeError(redact_access_token(str(error))))
         current_state["speed"] = 0
         current_state["finished"] = True
 
