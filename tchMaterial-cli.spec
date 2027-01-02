@@ -26,7 +26,8 @@ if sys.platform == "win32":
 a = Analysis(
     ["src/cli.py"],
     pathex=["src"],
-    datas=copy_metadata("tchMaterial-parser"),
+    # Win7 分支安装包名与上游不同，元数据必须取本分支的包，否则 PyInstaller 找不到发行信息。
+    datas=copy_metadata("tchMaterial-parser-for-Windows7"),
     # pypdf 写入书签无需提取图片。封面、图标和窗口依赖只随桌面版分发。
     excludes=["tkinter", "_tkinter", "sv_ttk", "PIL"],
 )
@@ -38,6 +39,8 @@ exe = EXE(
     name=name,
     console=True,
     upx=sysconfig.get_platform() == "win-amd64",
-    upx_exclude=["python3t.dll"],
+    # 与桌面版 .spec 保持一致：带 TLS/ASLR/自校验的模块 UPX 压缩后在 Windows 7 上可能加载失败。
+    upx_exclude=["python38.dll", "pythoncom38.dll", "pywintypes38.dll",
+                 "_ssl.pyd", "_hashlib.pyd", "python3t.dll"],
     **windows,
 )

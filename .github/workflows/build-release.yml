@@ -314,6 +314,18 @@ jobs:
           $ver  = $env:APP_VERSION
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name-$ver-portable.zip" -Force
 
+      - name: Build CLI with PyInstaller (onefile)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # 与桌面版共用同一 Python 3.8.10 环境、UPX 4.2.4 和包元数据。
+          pyinstaller --noconfirm --upx-dir "$env:UPX_DIR" ./tchMaterial-cli.spec
+          $exe = 'dist/tchMaterial-cli.exe'
+          if (-not (Test-Path $exe)) { throw "PyInstaller 未生成命令行版：$exe" }
+          # 与 docs/cli.md 的 Windows 示例命名保持一致，文件名以 tchMaterial-cli 开头。
+          Move-Item -Path $exe -Destination 'dist/tchMaterial-cli-windows-x64.exe' -Force
+          Write-Host "命令行版：$(Get-Item 'dist/tchMaterial-cli-windows-x64.exe' | Select-Object -ExpandProperty Length) 字节"
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -321,6 +333,7 @@ jobs:
           path: |
             dist/${{ env.APP_NAME }}-Setup-${{ steps.version.outputs.version }}.exe
             dist/${{ env.APP_NAME }}-${{ steps.version.outputs.version }}-portable.zip
+            dist/tchMaterial-cli-windows-x64.exe
           # 同一 tag 重跑时覆盖旧 artifact，避免 v4 因同名直接报错
           overwrite: true
           if-no-files-found: error
@@ -331,6 +344,7 @@ jobs:
           files: |
             dist/${{ env.APP_NAME }}-Setup-${{ steps.version.outputs.version }}.exe
             dist/${{ env.APP_NAME }}-${{ steps.version.outputs.version }}-portable.zip
+            dist/tchMaterial-cli-windows-x64.exe
           tag_name: ${{ steps.version.outputs.tag }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
