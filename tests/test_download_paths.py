@@ -222,9 +222,9 @@ def test_verify_reorders_numbered_files_and_reuses_gaps_in_one_scan(output):
         _record(item, path)
     Path(paths[0]).unlink()
     new = items[0]._replace(resource_id="new")
-    with (patch("os.path.realpath", wraps=os.path.realpath) as realpath,
-          patch("os.scandir", wraps=os.scandir) as scan,
-          patch("sqlite3.connect", wraps=sqlite3.connect) as connect):
+    with patch("os.path.realpath", wraps=os.path.realpath) as realpath, \
+         patch("os.scandir", wraps=os.scandir) as scan, \
+         patch("sqlite3.connect", wraps=sqlite3.connect) as connect:
         result = allocate_download_paths([new, *items[:0:-1]], str(output))
     assert result == [paths[0], *paths[:0:-1]]
     assert realpath.call_count <= 2
