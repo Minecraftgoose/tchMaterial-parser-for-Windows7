@@ -19,16 +19,20 @@
 使用独立程序或源码时，把 `tchmaterial` 换成上表对应的命令。例如，在 Windows x64 上搜索教材可以这样写。
 
 ```powershell
-.\tchMaterial-cli-windows-x64.exe search "初中 英语 七年级 北师大版 上册" --year all
+.\tchMaterial-cli-windows-x64.exe search 初中 英语 七年级 北师大版 上册 --year all
 ```
 
 ## 下载教材
 
-如果已经在官网打开了教材，复制浏览器地址栏里的完整网址即可。也可以用 `search` 搜索教材，复制结果里对应的链接。多个关键词用空格分隔，可以同时匹配书名、学科、年级和版本。
+如果已经在官网打开了教材，复制浏览器地址栏里的完整网址即可。也可以用 `search` 搜索教材，复制结果里对应的链接。
+
+多个关键词用空格分隔。搜索结果须匹配所有关键词，这些词可以分别出现在书名、学科、年级或版本中。
 
 ```sh
-tchmaterial search "英语 七年级 北师大版"
+tchmaterial search 英语 七年级 北师大版
 ```
+
+写成 `tchmaterial search "英语 七年级 北师大版"` 也会得到相同的结果。
 
 把下面的 `教材链接` 换成复制的网址，保留两边的引号，避免终端把网址中的 `&` 当作命令分隔符。运行后，课本和配套音频会保存到当前目录下的 “七年级英语” 文件夹。
 
@@ -47,7 +51,7 @@ tchmaterial download "教材链接" --output "七年级英语"
 
 同一册不同年度可能沿用相同的文件，也可能修订词表或调整页码。需要核对内容时，可用 `--year all` 找到各年度的链接，分别下载并加 `--no-bookmarks` 保留原件。参见 [同册不同年度的实测结果](platform.md#无凭据复查)。
 
-搜索默认列出前 20 项，`--limit 0` 列出全部。例如，`tchmaterial search "英语 七年级" --year 2026 --limit 10` 只列出 2026 年度的前 10 项。公开目录优先使用本地缓存，`--refresh` 强制重新获取目录。
+搜索默认列出前 20 项，`--limit 0` 列出全部。例如，`tchmaterial search 英语 七年级 --year 2026 --limit 10` 只列出 2026 年度的前 10 项。找不到刚发布的内容时，加 `--refresh` 重新获取[当前栏目的目录](#查看和清理缓存)。
 
 ## 按课时备课
 
@@ -62,7 +66,7 @@ tchmaterial download "课时或附件链接" --output "备课资料"
 例如，在 **教师备课** 中搜索人教版七年级英语上册。
 
 ```sh
-tchmaterial search "英语 七年级 人教版 上册" --catalog prepare
+tchmaterial search 英语 七年级 人教版 上册 --catalog prepare
 ```
 
 把搜索结果中对应的链接填到下面的 `选册链接` 处。运行 `chapters` 后，复制需要的课时或附件链接，用本节第一条命令下载。去掉 `--chapter` 和 `--limit` 可以列出整册的所有课时和附件页面。
@@ -70,6 +74,8 @@ tchmaterial search "英语 七年级 人教版 上册" --catalog prepare
 ```sh
 tchmaterial chapters "选册链接" --chapter "Starter Unit 1" --limit 10
 ```
+
+`chapters` 每次都联网获取本册的章节和课时。加 `--refresh` 可要求平台重新验证数据。链接已含教材 ID 时直接读取这册。只有选册标签时，程序通过对应栏目的目录查找教材，加 `--refresh` 也会重新获取该目录。
 
 **直接下载选册链接会展开整册。** 如果想按单元批量下载，可以用 `--chapter` 限定章节。多个单元都可能有 “第一课时”，建议同时写上单元名。下面的命令只预览匹配的文件，确认后去掉 `--dry-run` 即可下载。
 
@@ -87,7 +93,9 @@ tchmaterial download "选册链接" --chapter "第一单元 第一课时" --type
 | `--no-audio` | 跳过教材额外附带的音频，保留视频自身的音轨。 |
 | `--no-bookmarks` | 关闭 PDF 书签。书签默认在下载时按可用的章节映射生成。 |
 
-`--chapter` 在选册目录中筛选课时，`--match` 在已列出的文件中筛选附件。例如，只想找四年级《数据与编码》第 14 课的演示文稿，可以先用 `tchmaterial search "数据与编码"` 找到教材链接，再用课名和文件类型筛选。
+`--chapter` 在选册目录中筛选课时，`--match` 在已列出的文件中筛选附件。这两个选项的值含有空格时，请用英文双引号括起来。
+
+例如，只想找四年级《数据与编码》第 14 课的演示文稿，可以先用 `tchmaterial search 数据与编码` 找到教材链接，再用课名和文件类型筛选。
 
 ```sh
 tchmaterial download "教材链接" --type slides --match "第14课 编码也能动起来" --output "备课资料" --dry-run
@@ -129,6 +137,24 @@ tchmaterial media install
 
 两条命令都支持 `--json`，例如 `tchmaterial media status --json`。`available` 表示是否已找到 FFmpeg，`can_install` 表示当前系统是否有适配的下载包，`download_size` 是该包的大小（字节，无适配包时为 0）。安装进度写到标准错误。安装失败时查看 `errors`，退出码为 1。按 `Ctrl+C` 取消安装后，程序会等待当前请求结束并清理临时文件，返回 `cancelled: true` 和退出码 130。
 
+## 查看和清理缓存
+
+桌面版与命令行共用目录。电子教材、自主学习、教师备课各保存一份，分别在 24 小时后按需更新。自动更新失败时，有旧目录就继续使用，标准错误会提示目录日期和原因。加 `--json` 时也会写入 `warnings`。
+
+只想更新一个栏目时，用 `search --catalog` 指定栏目并加 `--refresh`。此时会跳过本机目录，要求平台重新验证数据，失败时退出码为 `1`。若获取成功但本机保存失败，本次搜索会使用新数据并给出提示。官网刚发布的内容可能需要一段时间才出现在平台接口中。
+
+```sh
+tchmaterial search 语文 --catalog books --refresh
+tchmaterial cache info
+tchmaterial cache info --json
+tchmaterial cache clear --covers
+tchmaterial cache clear --catalogs
+```
+
+- `cache info` 显示[缓存位置](./desktop.md#文件存在哪里)和可清理的两类文件的占用。命令行搜索不会下载封面，也能管理桌面版保存的缩略图。
+- `cache clear` 必须指定范围，执行时不会再次询问。`--covers` 清除封面，`--catalogs` 清除三个栏目的目录，也可以同时指定。清除目录后下次浏览需要联网。已打开的桌面窗口在重新进入栏目或手动刷新时会核对内存中的封面。
+- 两条命令都只操作本机，保留下载文件、下载核对记录、FFmpeg 和登录信息。支持 `--json`，结果中的 `path` 为缓存根目录。`catalogs` 和 `covers` 中的 `files`、`bytes` 分别表示统计到或实际删除的文件数、字节数。遇到链接、文件被占用或权限不足等情况时，查看 `skipped`、`failed` 和 `errors`，退出码为 `1`。不相关的文件不计入统计。
+
 ## 批量输入与已有文件
 
 | 输入方式 | 示例 |
@@ -147,6 +173,8 @@ tchmaterial media install
 | `replace` | 下载前和写入前复核原文件，确认未变后替换。 |
 
 排队或下载期间，如果原文件发生变化，或原先空着的位置出现同名文件，程序在复核或保存时发现冲突会保留已有文件，并将这一项标为 `failed`。请检查目录后重新运行。显式选择 `skip` 时，开始处理该项前发现同名普通文件仍会跳过。
+
+对未加工的原文件，`verify` 还会比较平台提供的有效文件大小。大小与记录不符时会另存。添加书签的 PDF 和封装后的 HLS 视频可能与源文件大小不同，不做这项比较。核对记录无法识别版本标识和大小都没变的内容替换。需要重下且想保留旧文件时可用 `--existing rename`。
 
 解析或下载时按 `Ctrl+C` 可停止，已完成的文件会保留。程序会等待正在进行的请求返回并清理临时文件。部分失败或中断后，可在同一保存目录用默认的 `verify` 再运行原命令。程序会跳过能核对成功的文件，未完成的文件从头下载。请先检查原命令里是否带有 `--existing replace` 或 `--existing rename`，避免重跑时覆盖文件或多存一份。
 
@@ -199,4 +227,4 @@ for item in json.loads(result.stdout)["items"]:
 | `2` | 输入或参数有误。用 `tchmaterial 命令 --help` 查看用法。 |
 | `130` | 用户按 `Ctrl+C` 停止。 |
 
-需要隔离公开目录、下载记录和应用专用 FFmpeg 时，可通过环境变量 `TCHMATERIAL_CACHE_DIR` 指定自己的本机绝对路径。它不改变登录凭据的保存位置。请仅下载您有权使用的资源，并遵守平台服务条款。
+需要隔离公开目录、封面、下载记录和应用专用 FFmpeg 时，可通过环境变量 `TCHMATERIAL_CACHE_DIR` 指定自己的本机绝对路径。它不改变登录凭据的保存位置。请仅下载您有权使用的资源，并遵守平台服务条款。

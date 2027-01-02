@@ -1,8 +1,10 @@
 """文件预览交互，隔离 Tk 状态，不使用真实对话框、目录或剪贴板。"""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
+import tempfile
 import tkinter as tk
 from unittest.mock import Mock, patch
 
@@ -11,7 +13,7 @@ import pytest
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.tchmaterial_parser import api, resolver, updates
+from src.tchmaterial_parser import api, cache, resolver, updates
 from src.tchmaterial_parser.models import Resolution, ResourceInfo, Section, VideoVariant
 from src.tchmaterial_parser.ui import media_tools, preview, runtime, settings, theme, widgets
 
@@ -554,21 +556,73 @@ def exercise_install(root, panel):
         assert panel.ready and panel.action.cget("text") == "已就绪"
 
 
+def exercise_cache_settings(root):
+    folder = cache.directory("covers", create=True)
+    image = folder / ("0" * 64 + ".png")
+    image.write_bytes(b"image")
+    book = cache.catalog_path("books")
+    book.write_bytes(b"{}")
+    index = folder.parent / "downloads.sqlite3"
+    index.write_bytes(b"keep")
+    cleared = Mock()
+    settings.show_settings("synthetic", False, Mock(), cleared)
+    window = root.grab_current()
+    window.geometry(f"{runtime.scaled(426)}x{runtime.scaled(235)}")
+    root.update()
+    panel = next(w for w in descendants(window) if isinstance(w, settings.CacheTools))
+    assert "5.0" in panel.details["covers"]["text"] and "2.0" in panel.details["catalogs"]["text"]
+    for button in panel.buttons.values():
+        assert button.winfo_ismapped() and button.winfo_width() >= button.winfo_reqwidth()
+        assert button.winfo_x() + button.winfo_width() <= panel.winfo_width()
+        assert button["takefocus"] != "0"
+    with patch.object(settings, "open_folder") as launch:
+        panel._open()
+        launch.assert_called_once_with(str(folder.parent.absolute()))
+    with patch.object(settings.messagebox, "askyesno", side_effect=[False, True, True]):
+        panel.buttons["covers"].invoke()
+        cleared.assert_not_called()
+        assert image.exists()
+        for group in ("covers", "catalogs"):
+            panel.buttons[group].invoke()
+            root.update()
+            cleared.assert_called_with(group)
+            assert panel.buttons[group].instate(["disabled"])
+            assert "暂无缓存" in panel.details[group]["text"] and "已清除 1 个文件" in panel.note["text"]
+            assert not image.exists() and book.exists() == (group == "covers")
+    assert index.read_bytes() == b"keep"
+    # 统计任务返回前关闭设置，回调不能更新已经销毁的控件。
+    panel._update()
+    window.destroy()
+    root.update()
+
+
 def exercise_settings(root):
     saved = Mock()
     settings.show_settings("synthetic", False, saved)
     window = root.grab_current()
-    root.update_idletasks()
+    root.update()
     canvas = next(w for w in descendants(window) if isinstance(w, tk.Canvas))
-    for height in (650, 230, 650):
-        window.geometry(f"600x{height}")
+    body, = canvas.winfo_children()
+    # macOS 可能限制外窗高度。按正文所需高度调整滚动区域，确保测到完整显示、缩小和恢复。
+    area = canvas.master
+    layout = area.pack_info()
+    full_height = body.winfo_reqheight()
+    for height in (full_height, full_height // 2, full_height):
+        area.place(relwidth=1, height=height)
         root.update()
-        canvas.event_generate("<MouseWheel>", delta=-120 if height == 230 else 120)
+        assert canvas.winfo_height() == height
+        canvas.event_generate("<MouseWheel>", delta=-120)
         root.update()
-        if height == 230:
-            assert canvas.canvasy(0) > 0
+        if height < full_height:
+            overflow = body.winfo_height() - height
+            assert 0 < canvas.canvasy(0) <= overflow
+            canvas.yview_moveto(1)
+            root.update()
+            assert canvas.canvasy(0) == overflow
         else:
             assert canvas.canvasy(0) == 0 and canvas.yview() == (0.0, 1.0)
+    area.pack(**layout)
+    root.update()
     panel = next(w for w in descendants(window) if isinstance(w, media_tools.MediaTools))
     assert panel.package is not None and panel.action.cget("text") == "安装组件…"
     panel.action.invoke()
@@ -823,7 +877,11 @@ if __name__ == "__main__":
             window.geometry("+8000+8000")
 
         package = media_tools.media_tool._PACKAGES["win_amd64"]
-        with patch.object(tk.Toplevel, "__init__", transparent), \
+        workspace = Path(__file__).resolve().parents[1] / ".tmp"
+        workspace.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=workspace) as folder, \
+             patch.dict(os.environ, TCHMATERIAL_CACHE_DIR=folder), \
+             patch.object(tk.Toplevel, "__init__", transparent), \
              patch.object(preview, "center_window", offscreen), \
              patch.object(widgets, "center_window", offscreen), \
              patch.object(media_tools.media_tool, "find_ffmpeg", return_value=None), \
@@ -841,6 +899,7 @@ if __name__ == "__main__":
             else:
                 exercise_window(root, runtime.ui_scale)
                 exercise_document_versions(root)
+                exercise_cache_settings(root)
         assert not errors, errors
     finally:
         root.destroy()

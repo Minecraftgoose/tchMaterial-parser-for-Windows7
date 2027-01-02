@@ -82,7 +82,7 @@ def _expand(urls: List[str], origins: Dict[str, Entry], options: Options,
         if cancel.is_set():
             break
         try:
-            lesson = resolve_lesson_link(url)
+            lesson = resolve_lesson_link(url, warnings=result.warnings)
             if not lesson:
                 add(url, origins.get(url))
                 continue

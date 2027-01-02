@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """课程解析。课程目录只包含可选教材，选定一册后才请求对应章节树和课时分片。"""
 from __future__ import annotations
-from typing import Dict, List, Tuple
 from .platform_utils import removeprefix
+from typing import Dict, List, Tuple
+
 
 import re
 from collections.abc import Iterator
@@ -10,9 +11,9 @@ from threading import Event
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .catalog import (
-    PUBLIC_ROOT, ResourceHelper, catalog_rows, iter_leaves, prune_empty_categories, public_json, records, valid_id,
+    PUBLIC_ROOT, catalog_rows, iter_leaves, prune_empty_categories, public_json, records, valid_id,
 )
-from .library import find_tree_node
+from .library import find_tree_node, load_catalog
 
 
 # 教师备课的独立附件和课程包子项使用同一详情入口。试卷等在线活动不属于这些附件。
@@ -22,7 +23,8 @@ _PREPARE_ATTACHMENTS = frozenset({
 })
 
 
-def resolve_lesson_link(url: str) -> Tuple[str, str] | None:
+def resolve_lesson_link(url: str, *, refresh: bool = False,
+                        warnings: List[str] | None = None) -> Tuple[str, str] | None:
     """将官网选册页转为目录类型和教材 ID。普通详情页无需联网。"""
     try:
         page = urlsplit(url)
@@ -40,9 +42,11 @@ def resolve_lesson_link(url: str) -> Tuple[str, str] | None:
     if not all(map(valid_id, tags)):
         return None
 
-    helper = ResourceHelper()
-    tree = helper.read_cache(kind) or helper.refresh(kind)
-    node = find_tree_node(tree, ":".join([f"__internal_{kind}_lesson", *tags]))
+    path = ":".join([f"__internal_{kind}_lesson", *tags])
+    # 已有分类但未选到册、或对应多册时，刷新也不能替用户选。只给缺失的具体路径补查一次。
+    tree = load_catalog(kind, refresh=refresh, warnings=warnings,
+                        missing=lambda items: len(tags) > 1 and find_tree_node(items, path) is None)
+    node = find_tree_node(tree, path)
     if not node:
         return None
     # 兼容旧版工具在 defaultTag 尾部附加教材 ID 的链接。
@@ -242,14 +246,15 @@ def _lesson(row: dict, material: str, chapter: str, prepare: bool) -> dict | Non
     return _detail(row, material, chapter, prepare)
 
 
-def fetch_lesson_tree(kind: str, teachingmaterial_id: str, cancel: Event | None = None) -> dict:
+def fetch_lesson_tree(kind: str, teachingmaterial_id: str, cancel: Event | None = None, *,
+                      revalidate: bool = False) -> dict:
     """按官网顺序返回有可访问资源的章节，保留章节、课程包与子资源各自的 ID。"""
     if kind not in ("national", "prepare") or not valid_id(teachingmaterial_id):
         raise ValueError("请选择有效的课程类型和教材")
     prepare = kind == "prepare"
     version = "ndrs" if prepare else "ndrv2"
     course = f"{kind}_lesson"
-    nodes = public_json(f"{PUBLIC_ROOT}/{version}/{course}/trees/{teachingmaterial_id}.json")
+    nodes = public_json(f"{PUBLIC_ROOT}/{version}/{course}/trees/{teachingmaterial_id}.json", revalidate=revalidate)
     if isinstance(nodes, dict):
         nodes = nodes.get("child_nodes")
     if not isinstance(nodes, list):
@@ -258,7 +263,7 @@ def fetch_lesson_tree(kind: str, teachingmaterial_id: str, cancel: Event | None 
     tree = _chapters(nodes, index)
     other = {}
     manifest = f"{PUBLIC_ROOT}/ndrs/{course}/teachingmaterials/{teachingmaterial_id}/resources/parts.json"
-    for row in catalog_rows(manifest, cancel):
+    for row in catalog_rows(manifest, cancel, revalidate=revalidate):
         if cancel and cancel.is_set():
             return {}
         if not _usable(row):
