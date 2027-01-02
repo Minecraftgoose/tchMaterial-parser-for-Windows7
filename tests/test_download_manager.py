@@ -1,4 +1,5 @@
 from __future__ import annotations
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,7 +12,11 @@ from unittest.mock import Mock
 from zipfile import ZipFile
 
 import pytest
-from pypdf import PdfReader, PdfWriter, apply_configuration
+from pypdf import PdfReader, PdfWriter
+try: # pypdf 6.18+ 才有按任务放宽流上限的配置接口；Win7 锁定 5.9.0，没有该 API
+    from pypdf import apply_configuration
+except ImportError:
+    apply_configuration = None
 from requests import HTTPError
 
 from src.tchmaterial_parser.api import ResourceInfo
@@ -422,7 +427,8 @@ def test_large_pdf_stream_finishes_download_with_bookmarks(downloads, monkeypatc
     response = Response({"Content-Length": str(len(data))}, [data])
     monkeypatch.setattr(transfer, "request_download", lambda *args: (response, []))
     path = directory / "book.pdf"
-    with apply_configuration(maximum_declared_stream_length=1024):
+    config = apply_configuration(maximum_declared_stream_length=1024) if apply_configuration else nullcontext()
+    with config:
         transfer_one(jobs, resource().url, str(path), [{"title": "第一章", "page_index": 1}])
     assert task_status(jobs.history[0]) == "已完成"
     assert not path.with_suffix(".pdf.tmp").exists()

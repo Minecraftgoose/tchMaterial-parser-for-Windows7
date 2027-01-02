@@ -1,11 +1,17 @@
 from __future__ import annotations
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from contextvars import copy_context
 
 import pytest
-from pypdf import PdfReader, PdfWriter, apply_configuration, get_configuration
-from pypdf.errors import LimitReachedError
+from pypdf import PdfReader, PdfWriter
+try: # pypdf 6.18+ 才有按任务放宽流上限的配置接口；Win7 锁定 5.9.0，没有这组 API
+    from pypdf import apply_configuration, get_configuration
+    from pypdf.errors import LimitReachedError
+except ImportError:
+    apply_configuration = get_configuration = LimitReachedError = None
+HAS_STREAM_LIMIT = apply_configuration is not None and LimitReachedError is not None
 
 from src.tchmaterial_parser import bookmarks
 
@@ -16,9 +22,11 @@ def test_large_image_keeps_content_and_nested_bookmarks(image_pdf):
     chapters = [{"title": "第一章", "page_index": 1,
                  "children": [{"title": "第一节", "page_index": 1}]}]
 
-    with apply_configuration(maximum_declared_stream_length=1024) as configuration:
+    config = apply_configuration(maximum_declared_stream_length=1024) if HAS_STREAM_LIMIT else nullcontext()
+    with config as configuration:
         bookmarks.add_bookmarks(str(image_pdf), chapters)
-        assert get_configuration() == configuration
+        if HAS_STREAM_LIMIT:
+            assert get_configuration() == configuration
 
     result = PdfReader(image_pdf)
     assert len(result.pages) == 1
@@ -62,6 +70,7 @@ def test_aes_encrypted_pdf_keeps_content_and_bookmarks(image_pdf):
     assert result.pages[0]["/Resources"]["/XObject"]["/Im0"].get_data() == image_data
 
 
+@pytest.mark.skipif(not HAS_STREAM_LIMIT, reason="pypdf 5.9 没有声明流上限与 LimitReachedError，该限制由 6.18+ 引入")
 def test_declared_length_beyond_file_size_is_rejected(image_pdf):
     data = image_pdf.read_bytes()
     assert b"/Length 4096" in data
@@ -79,6 +88,7 @@ def test_declared_length_beyond_file_size_is_rejected(image_pdf):
     assert image_pdf.read_bytes() == data
 
 
+@pytest.mark.skipif(not HAS_STREAM_LIMIT, reason="pypdf 5.9 没有按任务隔离的配置上下文，该行为由 6.18+ 引入")
 def test_bookmark_limit_does_not_affect_another_thread(image_pdf, monkeypatch):
     entered = threading.Event()
     release = threading.Event()
