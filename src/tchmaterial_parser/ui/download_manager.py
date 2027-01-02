@@ -693,7 +693,8 @@ class DownloadManager:
 
     def _click_arrow(self, event: tk.Event) -> str | None:
         key = self.tree.identify_row(event.y)
-        if key in self.tree.members and self.tree.identify_element(event.x, event.y).endswith("image"):
+        if key in self.tree.members and (self.tree.identify_element(event.x, event.y).endswith("image")
+                                       or self.tree.on_arrow(key, event.x)):
             self.tree.focus_set()
             self.tree.focus(key)
             self.tree.selection_set(key)
@@ -711,7 +712,9 @@ class DownloadManager:
 
     def _double_click(self, event: tk.Event) -> str | None:
         if self.tree.identify_region(event.x, event.y) in ("tree", "cell"):
-            if self.tree.identify_element(event.x, event.y).endswith("image"):
+            key = self.tree.identify_row(event.y)
+            if (self.tree.identify_element(event.x, event.y).endswith("image")
+                    or (key in self.tree.members and self.tree.on_arrow(key, event.x))):
                 return "break"
             return self._activate(event)
         return None

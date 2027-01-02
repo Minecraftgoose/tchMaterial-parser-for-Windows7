@@ -157,10 +157,17 @@ def exercise_window(root, scale):
         tree.see(key)
         root.update()
         x, y, width, height = tree.bbox(key, column)
-        x += runtime.scaled(15) if checkbox else width // 2
+        if checkbox:
+            # 旧版 Tk 的 identify element 不报告行内 image 元素，名称与位置都会随 Tk 版本变化。
+            # 直接用生产代码的复选框命中区间定位，测试仍验证真正点到了复选框。
+            hits = [cx for cx in range(x, x + width) if dialog.tree.on_checkbox(key, cx)]
+            assert hits, (key, tree.identify_element(x, y))
+            x = hits[len(hits) // 2]
+        else:
+            x += width // 2
         y += height // 2
         assert tree.identify_row(y) == key and tree.identify_region(x, y) in ("tree", "cell")
-        assert (tree.identify_element(x, y) == "image") == checkbox
+        assert dialog.tree.on_checkbox(key, x) == checkbox
         stamp += 1000
         for _ in range(2 if double else 1):
             stamp += 60

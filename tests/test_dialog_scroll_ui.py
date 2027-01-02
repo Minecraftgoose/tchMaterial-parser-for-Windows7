@@ -7,8 +7,6 @@ import time
 import tkinter as tk
 from tkinter import ttk
 import tkinter.font as tkfont
-
-from src.tchmaterial_parser.ui.runtime import nametofont
 from unittest.mock import patch
 
 import pytest
@@ -16,6 +14,7 @@ import pytest
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.tchmaterial_parser.ui.runtime import nametofont
 from src.tchmaterial_parser.models import Resolution, ResourceInfo
 from src.tchmaterial_parser.ui import about_window, media_tools, preview, runtime, selection, theme, token_window, widgets
 

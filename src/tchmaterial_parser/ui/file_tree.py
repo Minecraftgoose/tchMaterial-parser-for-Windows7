@@ -197,6 +197,15 @@ class FileTree(SectionTree):
     def _icon(self, key, opened):
         return self.icons["down" if opened else "right", self.states[key]]
 
+    def on_arrow(self, key: str, x: int) -> bool:
+        # 旧版 Tk（Windows 7 + Python 3.8 自带的 8.6.8）的 identify element 不报告行内 image，
+        # 分支箭头与复选框一样按样式内边距定位，避免依赖 Tk 版本。
+        box = self.bbox(key, "#0")
+        if not box:
+            return False
+        left = box[0] + scaled(theme.TREE_ITEM_PADDING)
+        return left - scaled(2) <= x < left + scaled(19)
+
     def on_checkbox(self, key: str, x: int) -> bool:
         # bbox 已含行缩进和水平滚动量。复选框在行内边距和箭头槽的右侧。
         box = self.bbox(key, "#0")
