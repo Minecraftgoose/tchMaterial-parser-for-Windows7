@@ -65,7 +65,7 @@ python -m pip install --no-deps .
 python src/main.py
 ```
 
-命令行版可用 `python src/cli.py` 启动，详见 [命令行版](./docs/cli.md)。开发环境配置、测试和打包方法见 [贡献者指南](./CONTRIBUTING.md#本地开发)。
+命令行版可用 `python src/cli.py` 启动，详见 [命令行版](./docs/cli.md)。开发环境配置、测试和打包方法见 [发布流程](./.github/workflows/build-release.yml) 与 `requirements-win7.txt`。
 
 ## 🛠️ 快速开始
 
@@ -245,7 +245,7 @@ python src/main.py
 
 ## 🤝 参与贡献
 
-发现问题或有改进建议，欢迎提交 [Issue](../../issues)。如果想贡献代码，请先阅读 [贡献者指南](./CONTRIBUTING.md)，再提交 [Pull Request](../../pulls)。
+发现问题或有改进建议，欢迎提交 [Issue](../../issues)。如果想贡献代码，请先阅读 [Agent 指南](./AGENTS.md)，再提交 [Pull Request](../../pulls)。
 
 感谢所有为本项目及上游项目做出贡献的朋友：
 

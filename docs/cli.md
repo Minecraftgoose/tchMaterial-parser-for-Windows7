@@ -11,7 +11,7 @@
 | Windows x64 · PowerShell | `.\tchMaterial-cli-windows-x64.exe` |
 | macOS · Apple 或 Intel 芯片 | 解压对应的 ZIP 文件后运行 `./tchMaterial-cli` |
 | Linux x64 | 先运行 `chmod +x tchMaterial-cli-linux-x64`，再运行 `./tchMaterial-cli-linux-x64` |
-| 从源码运行（Python 3.10+） | 按 [贡献者指南](../CONTRIBUTING.md#本地开发) 安装依赖，在项目根目录运行 `python src/cli.py` |
+| 从源码运行（Python 3.10+） | 在项目根目录安装依赖后运行 `python src/cli.py` |
 | 已使用 `python -m pip install .` 安装 | `tchmaterial` |
 
 下文统一用 `tchmaterial`。只输入子命令（如 `tchmaterial search`）也能查看该命令的帮助，无需加 `--help`。

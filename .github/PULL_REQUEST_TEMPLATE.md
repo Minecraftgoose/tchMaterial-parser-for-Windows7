@@ -6,7 +6,7 @@
 
 <!-- 列出已运行的命令、操作系统、Python 版本与结果。未验证的范围请直接说明。 -->
 
-- [ ] 已添加或更新**必要的测试**，并按 [贡献者指南](https://github.com/happycola233/tchMaterial-parser/blob/main/CONTRIBUTING.md) 完成检查
+- [ ] 已添加或更新**必要的测试**，并按 [Agent 指南](https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7/blob/main/AGENTS.md) 完成检查
 - [ ] 已核对**受影响的入口和平台**，涉及界面时已检查**浅色与深色模式**
 - [ ] 已检查提交、日志和附件，**不包含凭据、签名链接或个人信息等敏感数据**
 

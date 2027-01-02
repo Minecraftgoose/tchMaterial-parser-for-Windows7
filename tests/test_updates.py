@@ -221,9 +221,11 @@ def test_other_file_is_never_overwritten_even_when_created_during_download(githu
     assert list(tmp_path.iterdir()) == [path]
 
 
+# 必须给 ids：body 有 2 MB，pytest 默认把参数值拼进 node id，
+# Windows 下 PYTEST_CURRENT_TEST 等环境变量上限 32767 字符，会在 setup 阶段直接报错。
 @pytest.mark.parametrize("status,body", [
     (200, b"invalid"), (200, b"0" * (updates._METADATA_LIMIT + 1)), (404, b""), (429, b""), (302, CDN),
-])
+], ids=["invalid-json", "oversized-metadata", "404", "429", "302-cdn"])
 def test_unavailable_or_malformed_release_endpoint_is_not_an_update(github, status, body):
     github.routes[updates._LATEST_API] = (status, body)
     with pytest.raises(updates.UpdateError):
