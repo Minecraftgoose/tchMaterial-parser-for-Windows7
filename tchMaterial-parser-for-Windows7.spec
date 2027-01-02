@@ -1,14 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 # sv-ttk 通过 Path(__file__).with_name() 加载主题文件，需把随包的 .tcl 与 .png 一并收集进来；图标文件是程序运行时读取的自有资源
 runtime_assets = [
     (str(path), "tchmaterial_parser/assets")
-    for path in Path("src/tchmaterial_parser/assets").glob("*.png")
-] + [("assets/icon.ico", "tchmaterial_parser/assets")]
-data_files = collect_data_files("sv_ttk") + runtime_assets
+    for path in Path("src/tchmaterial_parser/assets").glob("*") if path.suffix in {".png", ".ico"}
+]
+data_files = collect_data_files("sv_ttk") + runtime_assets + copy_metadata("tchMaterial-parser-for-Windows7")
 
 a = Analysis(
     # 入口位于包外：PyInstaller 会把入口脚本当作 __main__ 分析，包内脚本的相对导入在此情形下不成立
@@ -18,8 +18,8 @@ a = Analysis(
     binaries=[],
     datas=data_files,
     # Pillow 的 _imagingtk 通过 C 层动态导入，PyInstaller 无法静态发现
-    # download_manager 只在打开下载管理窗口时才被导入，显式列出以免静态分析漏掉
-    hiddenimports=["PIL._tkinter_finder", "tchmaterial_parser.ui.download_manager"],
+    # 5.0 新增按需导入的下载/CLI/更新模块，统一收集子模块以免静态分析漏掉
+    hiddenimports=["PIL._tkinter_finder"] + collect_submodules("tchmaterial_parser"),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -65,7 +65,7 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     version='version_info.txt',
-    icon=['assets/icon.ico'],
+    icon=['src/tchmaterial_parser/assets/icon.ico'],
 )
 coll = COLLECT(
     exe,

@@ -10,7 +10,7 @@
 ; ==============================================================================
 
 !ifndef APP_VERSION
-  !define APP_VERSION "4.5"
+  !define APP_VERSION "5.0"
 !endif
 
 !define APP_NAME      "国家中小学智慧教育平台 资源下载工具"

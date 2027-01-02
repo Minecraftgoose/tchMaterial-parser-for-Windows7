@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="./assets/logo.png" alt="tchMaterial-parser-for-Windows7 Logo" width="128" />
+<img src="./assets/logo.png" alt="tchMaterial-parser-for-Windows7 Logo" width="104" />
 
 # tchMaterial-parser-for-Windows7
 
-**[国家中小学智慧教育平台](https://basic.smartedu.cn/) [电子课本](https://basic.smartedu.cn/tchMaterial/)下载工具**
+**[国家中小学智慧教育平台](https://basic.smartedu.cn/) 教学资源下载工具**
 
-一键解析并批量下载电子课本文件，自动命名、自动添加书签，开箱即用。
+支持批量下载电子课本和配套音频，也可按课时下载视频、课件和教案。
 
-<br />
+本分支是上游 [happycola233/tchMaterial-parser](https://github.com/happycola233/tchMaterial-parser) **5.0** 的 **Windows 7 适配版**，功能与上游保持同步，运行于 **Python 3.8.10**。
 
 [![GitHub Release](https://img.shields.io/github/v/release/Minecraftgoose/tchMaterial-parser-for-Windows7?style=flat-square&color=4c8bf5&logo=github)](../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Minecraftgoose/tchMaterial-parser-for-Windows7/total?style=flat-square&color=4c8bf5&label=downloads)](../../releases)
@@ -17,197 +17,247 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%207-lightgrey?style=flat-square)](../../releases)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
-上游项目 [happycola233/tchMaterial-parser](https://github.com/happycola233/tchMaterial-parser) 于 2025 年 5 月登上 **GitHub Trending 总榜第 3 名**（单日新增约 400 Stars），并获得 **Trendshift Python 日榜第 3 名** 🎉
+感谢每一位使用者与贡献者。上游项目 [happycola233/tchMaterial-parser](https://github.com/happycola233/tchMaterial-parser) 于 2025 年 5 月登上 **GitHub Trending 总榜第 3 名**（单日新增约 400 Stars），并获得 [**Trendshift Python 日榜第 3 名**](https://trendshift.io/repositories/13774) 🎉
 
-[📥 下载安装](#-下载与安装方法) · [🛠️ 使用方法](#️-使用方法) · [❓ 常见问题](#-常见问题) · [🐛 反馈问题](../../issues)
-
-</div>
-
----
-
-<div align="center">
-
-<img src="./docs/images/main.png" alt="浅色模式下的工具截图" width="48%" />
-<img src="./docs/images/main_dark.png" alt="深色模式下的工具截图" width="48%" />
-
-<sub>☀️ 浅色模式（左） &nbsp;·&nbsp; 🌙 深色模式（右）</sub>
+[**📥 下载桌面版**](#-下载与安装) · [工具特点](#-工具特点) · [快速开始](#%EF%B8%8F-快速开始) · [按课时备课](#-按课时备课) · [下载管理](#-下载管理) · [命令行](./docs/cli.md) · [常见问题](#-常见问题) · [反馈问题](../../issues)
 
 </div>
 
-## 📖 目录
-
-- [✨ 工具特点](#-工具特点)
-- [📥 下载与安装方法](#-下载与安装方法)
-- [🛠️ 使用方法](#️-使用方法)
-- [❓ 常见问题](#-常见问题)
-- [🤝 贡献指南](#-贡献指南)
-- [⚖️ 免责声明](#️-免责声明)
-- [📜 许可证](#-许可证)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/main_dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/images/main.png" />
+  <img src="./docs/images/main.png" alt="电子教材封面视图，已勾选小学语文一年级上册和下册" />
+</picture>
 
 ## ✨ 工具特点
 
-- 📚 **智能下载资源**：一次输入多个电子课本预览页面网址，即可**批量下载**文件，下载过程中会**自动跳过**已下载完成的文件，用户也可**随时停止下载**。
-- 📥 **下载管理**：逐项查看下载进度、大小与速度，筛选和搜索任务，集中查看错误详情，停止或重新下载选中的任务。
-- 📂 **自动命名文件**：工具会自动使用电子课本的名称作为默认文件名，方便管理下载的课本文件。
-- 🔖 **自动添加书签**：若开启 “添加 PDF 书签”，则会在下载完成后为电子课本添加书签，在查看 PDF 时可更方便地跳转到指定位置。
-- 🔑 **支持 Access Token**：支持用户[手动输入 Access Token](#2--设置-access-token可选) 并自动保存，下次启动可自动加载。
-- 🔎 **资源快速搜索**：可按资源名称或 “学段、学科、年级” 等分类组合搜索，结果会自动展开；长名称支持横向滚动，悬停时可查看完整信息和大尺寸封面。
-- 🖥️ **高 DPI 适配**：优化 UI 以适配高分辨率屏幕，避免界面模糊问题。
-- 🌗 **深色模式**：启动时自动跟随系统的浅色/深色模式，也可点击右上角的按钮手动切换，切换结果会被记住。
-- 🪟 **Windows 7 专用**：本分支已移除全部跨平台分支，仅面向 **Windows 7 + Python 3.8**。
+- 按学段、学科、版本和年级查找教材，支持 **封面和列表** 两种视图。同一册有多个年份时，可以选择其中一版，也可以同时下载多版。
+- 在 **自主学习** 和 **教师备课** 中按单元、课文和课时选择资料。课本、听力、视频、课件和教案可以一起下载。
+- 下载前可以核对文件名、格式和大小，按需筛选。教材 PDF 支持 **章节书签**，打开后可以从书签栏直接跳到对应章节。
+- **下载管理** 支持查看进度和速度、暂停、继续和重试。再次下载时，默认跳过已确认相同的文件。
+- 本分支面向 **Windows 7 SP1 x64**（上游 5.0 桌面版还支持 Windows 10/11、macOS 和 Linux），适配高分屏，支持深浅色主题。也可以用 [命令行版](./docs/cli.md) 批量处理链接。
 
-## 📥 下载与安装方法
+## 📥 下载与安装
 
-| 方式 | 适用平台 | 获取途径 |
-| :-- | :-- | :-- |
-| [🐙 **GitHub Releases**](#github-releases) | Windows 7（x86_64） | [前往 Releases 页面](../../releases) |
-| [🐍 **从源码运行**](#从源码运行) | Windows 7（需 Python 3.8） | [见下文](#从源码运行) |
+[GitHub Releases](#github-releases) · [从源码运行](#从源码运行) · [命令行版](./docs/cli.md)
 
 ### GitHub Releases
 
-本项目的 [GitHub Releases 页面](../../releases)会发布适用于 **Windows 7** 的 **x86_64** 程序。
+本分支的 [Releases 页面](../../releases/latest) 发布适用于 **Windows 7 SP1 x64** 的程序，与上游 5.0 功能同步。
 
-下载完成之后不需要额外的安装步骤，可直接运行。
+| 方式 | 文件 | 怎样使用 |
+| --- | --- | --- |
+| 安装版 | `tchMaterial-parser-for-Windows7-Setup-<版本>.exe` | 双击运行安装向导 |
+| 便携版 | `tchMaterial-parser-for-Windows7-<版本>-portable.zip` | 解压后运行文件夹里的 `.exe` |
 
 > [!WARNING]
-> 目标机器必须是 **Windows 7 SP1**，并已安装 **KB2533623**（或其继任者 **KB3063858**）与 **VC++ 2015-2019 运行库**，否则程序可能无法启动。
+> 目标机器必须是 **Windows 7 SP1 x64**，并已安装 **KB2533623**（或其继任者 **KB3063858**）与 **VC++ 2015-2019 运行库**，否则程序可能无法启动。
+
+上游项目还提供 Windows 10/11、macOS、Linux 桌面版，以及 WinGet、AUR 等安装渠道，可到 [上游 Releases](https://github.com/happycola233/tchMaterial-parser/releases/latest) 获取；那些版本需要 Python 3.10+ 环境，不适用于 Windows 7。
 
 ### 从源码运行
 
-若您想体验最新的改动，或是希望参与开发，可以直接从源码运行本工具（需 **Python 3.8**），详见[贡献者指南](./CONTRIBUTING.md#本地开发)。
+安装 **Python 3.8.10**（Windows 7 能用的最后一个官方版本）和 Tk 后，在项目根目录依次运行以下命令。
 
-## 🛠️ 使用方法
-
-### 1. ⌨️ 输入电子课本链接
-
-将电子课本的**预览页面网址**粘贴到工具文本框中，支持多个 URL（每行一个）。
-
-**示例网址**：
-
-```text
-https://basic.smartedu.cn/tchMaterial/detail?contentType=assets_document&contentId=XXXXXX&catalogType=tchMaterial&subCatalog=tchMaterial
+```sh
+python -m pip install -r requirements-win7.txt
+python -m pip install --no-deps .
+python src/main.py
 ```
 
-### 2. 🔑 设置 Access Token（可选）
+命令行版可用 `python src/cli.py` 启动，详见 [命令行版](./docs/cli.md)。开发环境配置、测试和打包方法见 [贡献者指南](./CONTRIBUTING.md#本地开发)。
 
-> [!TIP]
-> 此操作**不是必要的**，当未设置 Access Token 时工具会使用其他方法下载资源，但这一方法**并不长期有效**，因此仍然建议您执行这一步操作。
+## 🛠️ 快速开始
 
-> [!WARNING]
-> 友情提示：
->
-> 1. **先登录账号，再粘贴代码！**
-> 2. 粘贴代码时，不要粘贴到 “过滤” 或 “筛选器” 上，而是 “>” 后面！
-> 3. 粘贴时如遇到警告，请先输入 “**允许粘贴**” 四个字，然后再次粘贴代码！
->
-> ![提示](./docs/images/get_token.png)
+### 📖 选择要下载的资料
 
-1. **打开浏览器**，访问[国家中小学智慧教育平台](https://auth.smartedu.cn/uias/login)并**登录账号**。
-2. 按下 **F12** 或 **Ctrl+Shift+I**，或右键——检查（审查元素）打开**开发者工具**，选择**控制台（Console）**。
-3. 在控制台粘贴以下代码后回车（Enter）：
+打开程序，在左侧选择栏目。可以一次勾选多册课本、多个课时，切换栏目会保留之前的勾选。
 
-   ```js
-   (function () {
-     const authKey = Object.keys(localStorage).find(
-       key => /^ND_UC_AUTH-[^&]+&[^&]+&token$/.test(key),
-     );
-     if (!authKey) {
-       console.error("未找到登录凭据，请确保已登录！");
-       return;
-     }
-     const tokenData = JSON.parse(localStorage.getItem(authKey));
-     const { access_token, mac_key, diff } = JSON.parse(tokenData.value);
-     const credentials = JSON.stringify({ access_token, mac_key, diff });
-     console.log(
-       "%c请复制下面整段 JSON 并粘贴到下载工具：",
-       "color: green; font-weight: bold",
-     );
-     console.log(credentials);
-   })();
-   ```
+| 需要什么 | 在哪里选 | 怎么选 |
+| --- | --- | --- |
+| 课本 PDF、配套音频 | **电子教材** | 搜索书名，或按学段、学科等条件筛选，勾选需要的课本。只要 PDF 时，取消勾选右下角的 **配套音频**。 |
+| 课程视频和随课资料 | **自主学习** | 打开教材，展开单元和课文，勾选需要的课时。 |
+| 课件、教案或练习 | **教师备课** | 打开教材，按章节查找资料，勾选需要的附件。 |
 
-4. 复制控制台输出的**整段 JSON**，然后在本工具中点击 “**设置 Token**” 按钮，粘贴并保存。
+同一册课本有多个年份时，点封面左上角的版本按钮，可以同时勾选多个年份。详见 [选教材和课件图解](./docs/desktop.md)。
 
-> [!NOTE]
-> Access Token 可能会过期，若下载失败，请重新获取并设置新的 Token。
->
-> 登录后的 `localStorage` 里还有 `ND_UC_AUTH-…&sdk_cache`（账号资料缓存），里面没有 Token。请运行上面的脚本，不要从开发者工具的 Application 面板里随便复制一项。
+<details>
+<summary>已经在官网找到了教材或课程？也可以用链接添加</summary>
 
-### 3. 🚀 开始下载
+在官网打开需要的教材或课程，复制浏览器地址栏里的网址。回到下载工具，点 **添加链接**，粘贴网址后点 **添加**。一次添加多个网址时，每行填一个。
 
-点击 “**下载**” 按钮，工具将自动解析并下载电子课本文件。
+通过链接添加的资源会和直接勾选的资源一起出现在左下角的 **已选** 列表里。
 
-本工具支持**批量下载**，所有文件会自动按课本名称命名并保存在选定目录中。选定目录中已下载完成的同名课本会被**自动跳过**，因此重新下载整套课本时只会补齐缺失与上次失败的文件。
+</details>
 
-下载过程中，可随时点击 “**停止下载**” 按钮来停止本次下载；已完成的文件会保留，未下载完的文件不会留下残缺内容。
+### 🚀 确认文件并下载
 
-“**下载管理**” 会在开始下载时打开，也可从主界面底部随时进入。列表显示每个文件的排队、连接、下载、写入书签与完成状态；服务器未提供文件大小时，会显示已接收的数据量。关闭管理窗口后，下载仍会继续。
+1. 点 **预览文件**，查看每册课本或每个课时包含哪些文件。默认全部勾选，点文件名前的方框可以取消勾选。
+2. 确认 **保存到** 后面的文件夹，点 **加入下载队列**。
+3. 打开 **下载管理** 查看进度。下载完成后，选中文件，点 **打开文件夹**。
 
-遇到问题时，在 “**需处理**” 中选择任务即可查看和复制错误详情，不会弹出冗长的批量错误窗口。当前下载结束后，可选择失败或已停止的任务 “**重新下载**”，也可一键 “**重试失败项**”；解析失败的页面可单独 “**重新解析**”。重新下载从头开始。任务记录仅保留至退出程序，“清除已完成记录” 不会删除下载的文件。
+公开资源无需登录。如果提示需要登录，请按 [登录图解](./docs/login.md) 设置登录凭据，再重试。
 
-若您开启了 “**设置 PDF 书签**”，则本工具会在课本下载完成后自动为其添加书签，在查看 PDF 时可快速跳转到指定位置。
+## 📚 按课时备课
 
-<div align="center">
+一个课时可能包含视频、课件和多份文档。可以整节课一起下载，也可以只选其中一份资料。
 
-![添加了书签的 PDF 文件](./docs/images/bookmark.png)
+下图以《春夏秋冬》为例。除了上图勾选的两册语文课本，还在 **自主学习** 中勾选了第一课时，所以左下角显示 **已选 3 项**。
 
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/lessons_dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/images/lessons.png" />
+  <img src="./docs/images/lessons.png" alt="自主学习，展开一年级下册第一单元，勾选《春夏秋冬》国家课第一课时" />
+</picture>
+
+这 3 项一共包含 **7 个文件**。两册课本各有一份 PDF，第一课时包含视频、课件、教学设计、学习任务单和课后练习。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/preview_dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/images/preview.png" />
+  <img src="./docs/images/preview.png" alt="文件预览，两册语文课本和《春夏秋冬》第一课时共勾选 7 个文件" />
+</picture>
+
+如果只需要这节课的教案，在 **文件预览** 中搜索 “教学设计”，再点 **只选当前**。**搜索只会隐藏不匹配的文件，原来的勾选仍然保留。**加入队列前，可以核对按钮上的文件数量。
+
+- 要找可编辑的课件，在 **全部类型** 中选 **演示文稿**，可以看到提供的 PPT 和 PPTX 文件。找不到这个选项时，搜索 “课件” 查看平台提供的格式，有些课件只有 PDF。
+- 要下载视频，在 **全部类型** 中选 **视频**。同一视频有多种画质时，可以选择 **视频清晰度**。标有 **分段视频** 的文件会 [自动合成 MP4](#-分段视频怎么下载)。
+
+## 📂 下载管理
+
+加入队列后，主窗口会取消勾选已加入的教材和课时。比如选了两册书，预览时只选了上册的文件，回到主窗口时下册仍然勾着。如果左下角显示 **撤销**，点它就能恢复勾选，已经开始的下载会继续。
+
+侧栏 **下载管理** 旁的数字表示尚未下载完成的文件数。显示 **99+** 或 **失败** 时，将鼠标停在上面可以查看具体数量。
+
+打开 **下载管理** 可以查看总下载速度，也可以按课文名或课时搜索。展开教材或课程，就能看到每个文件的进度和开始时间。
+
+- 点 **暂停全部** 可暂时中断下载，点 **继续全部** 恢复下载。
+- 点 **取消剩余** 会结束所有未完成的任务，并删除临时文件。已经下载好的文件会保留。
+- 下载失败时，点 **需处理** 查看原因。等当前下载结束后，选中文件，点 **重新下载**。要重试全部下载失败的文件，点 **重试失败下载**，搜索结果以外的失败文件也会一起重试。
+- 点 **清除失败记录** 或 **清除已完成记录**，可移除当前列表中对应的记录。只想移除几条时，选中后点 **清除所选记录**。只会清除已结束的任务记录，已保存的文件会保留。
+
+只关闭下载管理窗口，下载仍会继续。退出整个程序会清空本次任务列表，已保存的文件仍在原文件夹里。
 
 ## ❓ 常见问题
 
-<details open>
-<summary><b>1. ⚠️ 为什么下载失败？</b></summary>
+### 🔑 什么时候需要登录？
 
-<br />
+部分教材、课程视频和课件需要登录。即使已经在浏览器里登录过官网，下载工具仍需要单独设置登录凭据。
 
-- 如果您没有设置 Access Token，可能是本工具使用的方法失效了，请[**设置 Access Token**](#2--设置-access-token可选)🔑。
-- 如果您设置了 Access Token，由于其具有时效性（一般为 7 天），因此极有可能是 **Access Token 过期了**，请重新获取新的 Access Token。
-- **确认网络连接是否正常**🌐，有时网络不稳定可能导致下载失败。
-- **确保输入的网址有效**🔗，部分旧资源可能已被移除。
+看到 **需登录后重试** 时，打开 **登录管理**，点 **如何获取？**，按图示操作。设置完成后，回到 **下载管理** 重试失败的任务。
+
+在自己的电脑上选 **保存到本机**，下次打开时会自动读取。使用公用电脑时，建议选 **仅本次使用**。
+
+<details>
+<summary>查看五步登录图解</summary>
+
+![按图登录官网、打开控制台、粘贴工具提供的脚本，并将结果填回登录管理](./src/tchmaterial_parser/assets/login-guide.png)
+
+**复制脚本** 按钮就在第 3 步旁边。浏览器显示的登录凭据只粘贴到本工具的 **登录管理** 里。
+
+</details>
+
+[分步操作和常见问题](./docs/login.md) · [登录凭据保存在哪里？](./docs/login.md#登录凭据保存在哪里)
+
+### 🎬 分段视频怎么下载？
+
+勾选分段视频后，如果提示缺少视频合并组件，点 **安装组件… → 下载并安装**。下载时，工具会把每个视频的分段和音轨合成一个 MP4，完成后自动清理分段文件。建议预留约两倍成品大小的磁盘空间。
+
+下载课本、音频和单个 MP4 文件无需安装组件。如果同时勾选了分段视频和其他资料，可以点 **取消勾选分段视频**，先下载其余文件。
+
+<details>
+<summary>哪些视频受支持？合并组件从哪里来？</summary>
+
+支持未加密的 HLS 点播。双击视频，点 **检查播放清单** 可查看分段数量和组件状态。检查时不下载分段。加密视频和直播请在官网观看。
+
+工具优先使用已有的 [FFmpeg](https://ffmpeg.org/)。按需安装时会从 [PyPI](https://pypi.org/project/imageio-ffmpeg/) 下载并校验组件，存入工具的缓存目录。也可在 **设置** 中提前安装。命令行用户请看 [组件检查与安装](./docs/cli.md#检查和安装-ffmpeg)。
+
+</details>
+
+### 🔍 找不到教材或下载失败怎么办？
+
+- 找不到教材时，点 **刷新** 更新目录，检查年份或切到 **全部年度**。
+- 预览时少了音频或附件，点 **查看未加载项** 了解原因。可以回到主窗口，确认这册教材或课时仍然勾选，再点 **预览文件**。
+- 如果整页资料都没能加载，在 **下载管理 → 需处理** 中选中显示 **解析失败** 的记录，点 **重新预览**。
+- 提示需要登录时，先 [更新登录凭据](./docs/login.md)，再重试失败的任务。
+- 如果仍然下载失败，在 **下载管理 → 需处理** 中选中文件，查看失败原因。提交 [问题反馈](https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7/issues/new?template=bug_report.yml) 时，请附上官网页面链接、程序版本和去掉个人信息的错误提示。
+
+<details>
+<summary>课件标着「PDF 预览版」或「PDF 转换版」，有什么区别？</summary>
+
+两种 PDF 都可以阅读、打印。
+
+如果一个课件同时提供演示文稿和 PDF，预览时默认选演示文稿。只想打印时，在 **文件预览** 左上角选择 **PDF 含预览版**，再点 **只选当前**。需要原件时，切回 **演示文稿**。
+
+| 文件标记 | 含义 |
+| --- | --- |
+| PDF 预览版 | 平台提供的课件预览，可能无法保留原课件中的动画、音视频和交互。“预览版” 不代表只有部分页面。 |
+| PDF 转换版 | 由原文档转换而来，本次没有获取到可编辑的原件。 |
 
 </details>
 
 <details>
-<summary><b>2. 💾 Access Token 保存在哪里？</b></summary>
+<summary>遇到同名文件会覆盖吗？</summary>
 
-<br />
+默认不会覆盖。选择 **自动处理** 时，能确认是同一份文件就跳过，否则给新文件加上序号。要替换原文件，需要在预览时选择 **覆盖**，并在弹窗中确认。
 
-- Token 会存储在**注册表** `HKEY_CURRENT_USER\Software\tchMaterial-parser-for-Windows7` 项中的 `AccessToken`、`MacKey`、`TokenDiff`、`Theme` 值。
+如果排队或下载期间有人改动了原文件，程序复核时发现变化就会停止这一项。请先检查保存文件夹，再重新预览。想保留原文件和新文件，可以选 **保留两份**。
 
 </details>
 
 <details>
-<summary><b>3. 🔐 Token 会不会泄露？</b></summary>
+<summary>怎样给教材添加 PDF 书签？</summary>
 
-<br />
+**下载前**，选好教材，点 **预览文件**。在 **文件预览** 窗口右下角，**添加 PDF 书签** 默认已勾选。想保留原 PDF，取消勾选即可。
 
-- 本工具**不会上传** Token，也不会存储在云端，仅用于本地请求授权。
-- **请勿在公开场合分享 Token**，以免您的账号被他人使用，造成严重后果。
+如果选中的教材都没有提供章节页码，预览窗口就不会显示这个复选框。同一册教材可能只有部分年份提供页码，双击列表里的教材正文可以查看这一版的说明。
+
+**下载后**，用 PDF 阅读器打开课本，展开 **书签** 栏，点击课名就能跳到对应页面。
+
+如果下载时读不到章节页码，工具会保留原 PDF。在 **下载管理** 中选中标有 **无书签** 的文件，可在 **任务详情** 里查看原因。
+
+![用 PDF 阅读器左侧的章节书签跳转到指定内容](./docs/images/bookmark.png)
 
 </details>
+
+<details>
+<summary>如何切换深色模式或检查更新？</summary>
+
+在 **设置** 里选 **跟随系统**、**浅色** 或 **深色**，点 **保存**。
+
+点 **检查更新** 会单独打开窗口，不会保存正在编辑的设置。**启动时检查更新** 默认关闭。工具只检查 GitHub 正式版，下载前会请你确认。下载完成后，退出旧版，再按 [上面的下载方式](#github-releases) 运行新版。
+
+</details>
+
+## ⭐ 上游项目 Star History
+
+下图展示的是上游仓库的 Star 增长曲线。
+
+<div align="center">
+<a href="https://www.star-history.com/?repos=happycola233%2FtchMaterial-parser&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=happycola233/tchMaterial-parser&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=happycola233/tchMaterial-parser&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=happycola233/tchMaterial-parser&type=date&legend=top-left" />
+ </picture>
+</a>
+</div>
 
 ## 🤝 参与贡献
 
-如果您发现 Bug 或有改进建议，欢迎提交 **[Issue](../../issues)** 或 **[Pull Request](../../pulls)**，让我们一起完善本工具！
+发现问题或有改进建议，欢迎提交 [Issue](../../issues)。如果想贡献代码，请先阅读 [贡献者指南](./CONTRIBUTING.md)，再提交 [Pull Request](../../pulls)。
 
-参与开发前，建议先阅读[贡献者指南](./CONTRIBUTING.md)，了解本地开发、测试检查、Pull Request 与合规边界说明。
+感谢所有为本项目及上游项目做出贡献的朋友：
 
-## 🙏 上游与致谢
-
-本项目是 [happycola233/tchMaterial-parser](https://github.com/happycola233/tchMaterial-parser) 的 **Windows 7 专用分支**，由 [Minecraftgoose](https://github.com/Minecraftgoose) 维护，将其改造为仅支持 Windows 7 + Python 3.8 并提供 Win7 适配。
-
-- 上游作者：**肥宅水水呀**（[happycola233](https://github.com/happycola233)）、**晨叶梦春**（[wuziqian211](https://github.com/wuziqian211)）
-- 本分支维护：**Minecraftgoose**（<https://github.com/Minecraftgoose>）
-- 许可证：MIT，沿用上游，上游版权声明予以保留
-
-核心的解析、鉴权、下载与书签逻辑均来自上游，感谢原作者的工作。
-
-感谢所有为本分支做出贡献的朋友。
-
+<div align="center">
+<a href="../../graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Minecraftgoose/tchMaterial-parser-for-Windows7" alt="Contributors" />
+</a>
+</div>
 
 ## ⚖️ 免责声明
 
-- 本工具**仅提供下载上的便利**，不存储、不托管、不分发任何资源内容，所有资源均直接来自[国家中小学智慧教育平台](https://basic.smartedu.cn/)。
+- 本项目不托管或分发教学资源。工具将您选择的文件保存至本机，资源来自 [国家中小学智慧教育平台](https://basic.smartedu.cn/)。
 - 所下载资源的**版权归原平台及相关权利人所有**，请仅用于个人学习与教学参考，**请勿用于商业用途或二次分发**。
 - 使用本工具时请遵守该平台的服务条款及您所在地区的法律法规。因使用本工具产生的任何后果由使用者自行承担。
 - 本项目与国家中小学智慧教育平台**没有任何隶属或合作关系**。
@@ -216,11 +266,13 @@ https://basic.smartedu.cn/tchMaterial/detail?contentType=assets_document&content
 
 本项目基于 [MIT 许可证](LICENSE)，欢迎自由使用和二次开发。
 
-本项目使用了 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 中的部分图片资源，按照 [MIT 许可证](./licenses/Microsoft-Fluent-Emoji.txt)授权使用。
+本项目使用了 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 中的部分图片资源，按照 [MIT 许可证](./licenses/Microsoft-Fluent-Emoji.txt) 授权使用。
 
 ## 💌 友情链接
 
-- 📚 您也可以在 [ChinaTextbook](https://github.com/TapXWorld/ChinaTextbook) 项目中下载归档的电子课本 PDF。
+- 🏠 [上游项目 happycola233/tchMaterial-parser](https://github.com/happycola233/tchMaterial-parser)：本分支基于该项目，支持 Windows 10/11、macOS 和 Linux，使用 Python 3.10+
+- 🎓 [惠窗中小学端](https://github.com/bluseliu50/huichuang_basic)：资源解析部分参考了上游项目，使用 Flutter 框架编写，支持 macOS / Windows / Linux / **Android / iOS**（[CC BY-NC-SA 4.0](https://github.com/bluseliu50/huichuang_basic/blob/main/LICENSE) 许可）
+- 📚 [ChinaTextbook](https://github.com/TapXWorld/ChinaTextbook)：归档的电子课本 PDF 合集，包含小学、初中、高中和大学的各类教材
 
 <div align="center">
 <sub>如果这个工具对您有帮助，欢迎点一个 ⭐ Star 支持一下！</sub>

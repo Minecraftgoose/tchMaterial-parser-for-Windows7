@@ -1,19 +1,24 @@
 from __future__ import annotations
+from typing import List
 import unittest
 
 from src.tchmaterial_parser import api
+from src.tchmaterial_parser.resolver import Options, parse_formats, resolve_many
 
 
 class FakeResponse:
     def __init__(self, json_data: object) -> None:
         self._json = json_data
 
+    def raise_for_status(self):
+        pass
+
     def json(self) -> object:
         return self._json
 
 
 class FakeSession:
-    def __init__(self, details: dict, audios: list[dict]) -> None:
+    def __init__(self, details: dict, audios: List[dict]) -> None:
         self.details = details
         self.audios = audios
 
@@ -76,7 +81,7 @@ class AudioParseTest(unittest.TestCase):
     def setUp(self) -> None:
         self.addCleanup(setattr, api, "session", api.session)
 
-    def parse_book(self) -> list[api.ResourceInfo] | None:
+    def parse_book(self) -> List[api.ResourceInfo] | None:
         api.session = FakeSession(DETAILS, AUDIOS)
         url = "https://basic.smartedu.cn/tchMaterial/detail?contentType=assets_document&contentId=book-1&catalogType=tchMaterial&subCatalog=tchMaterial"
         return api.parse(url, False)
@@ -100,6 +105,16 @@ class AudioParseTest(unittest.TestCase):
         self.assertIsNotNone(results)
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0][2], "pdf")
+
+    def test_audio_format_filter_runs_before_playback_preference(self) -> None:
+        api.session = FakeSession(DETAILS, AUDIOS)
+        url = "https://basic.smartedu.cn/tchMaterial/detail?contentId=book-1"
+        for requested, expected in (("wav", ["wav"]), ("pdf,wav", ["pdf", "wav"]), ("audio", ["mp3", "mp3"])):
+            with self.subTest(requested=requested):
+                result = resolve_many([url], Options(formats=parse_formats(requested)))
+                self.assertFalse(result.errors)
+                self.assertEqual([file.file_format for file in result.files], expected)
+                self.assertTrue(all(file.url.endswith("." + file.file_format) for file in result.files))
 
     def test_listening_courseware_prefers_transcoded_mp3(self) -> None:
         # 源文件名里的逗号会让私有 CDN 返回 400，详情里的 href 才是可下载地址。
@@ -193,7 +208,7 @@ class AudioParseTest(unittest.TestCase):
             {"ti_file_flag": "href", "ti_format": "m3u8", "ti_storage": "https://example.com/video.m3u8"},
         ]))
 
-    def test_course_package_keeps_pdf_and_skips_video_playlist(self) -> None:
+    def test_course_package_keeps_pdf_and_video_playlist(self) -> None:
         class PackageSession:
             def get(self, url: str, *args: tuple, **kwargs: dict) -> FakeResponse:
                 return FakeResponse({
@@ -221,10 +236,12 @@ class AudioParseTest(unittest.TestCase):
         url = "https://basic.smartedu.cn/syncClassroom/detail?resourceId=package-1&resourceType=national_lesson"
         results = api.parse(url, False)
         self.assertIsNotNone(results)
-        self.assertEqual(len(results), 1)
-        self.assertEqual(results[0].file_format, "pdf")
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0].stream, "hls")
+        self.assertEqual(results[0].file_format, "mp4")
+        self.assertEqual(results[1].file_format, "pdf")
         self.assertEqual(
-            results[0].url,
+            results[1].url,
             "https://r1-ndr-private.ykt.cbern.com.cn/edu_product/esp/coursewares/a.t/transcode/pdf.pdf",
         )
 

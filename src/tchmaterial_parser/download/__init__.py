@@ -1,0 +1,3 @@
+# -*- coding: utf-8 -*-
+"""桌面端和命令行共用的文件规划、调度和传输。"""
+from __future__ import annotations

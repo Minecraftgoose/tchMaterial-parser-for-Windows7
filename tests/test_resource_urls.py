@@ -1,6 +1,7 @@
+from __future__ import annotations
 import unittest
 
-from src.tchmaterial_parser.ui.resource_tree import build_resource_url, collect_resource_urls
+from src.tchmaterial_parser.library import build_resource_url, collect_resource_urls
 
 
 RESOURCE_ITEMS = {
