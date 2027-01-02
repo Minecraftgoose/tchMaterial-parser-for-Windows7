@@ -20,7 +20,9 @@ import requests
 from . import __version__
 from .staged_download import stage_download
 
-_REPOSITORY = "happycola233/tchMaterial-parser"
+_REPOSITORY = "Minecraftgoose/tchMaterial-parser-for-Windows7"
+# 与 build-release.yml 的 APP_NAME 一致：发布资产名由仓库名派生。
+_APP_NAME = _REPOSITORY.rsplit("/", 1)[-1]
 RELEASES_URL = f"https://github.com/{_REPOSITORY}/releases"
 _LATEST_API = f"https://api.github.com/repos/{_REPOSITORY}/releases/latest"
 _ASSET_HOSTS = {
@@ -52,14 +54,14 @@ def _version(tag: str) -> Tuple[int, int, int]:
     return int(match[1]), int(match[2]), int(match[3] or 0)
 
 
-def platform_asset_name() -> str | None:
-    """对应 build-release.yml 的六种产物，未知架构不推荐近似版本。"""
-    system = {"Windows": ("windows", ".exe"), "Darwin": ("mac", ".zip"), "Linux": ("linux", "")}.get(platform.system())
-    machine = platform.machine().lower()
-    arch = {"amd64": "x64", "x86_64": "x64", "x64": "x64", "arm64": "arm64", "aarch64": "arm64"}.get(machine)
-    if not system or not arch:
+def platform_asset_name(tag: str) -> str | None:
+    """对应 build-release.yml 的 Win7 x64 安装版产物，未知平台或架构不推荐近似版本。"""
+    # 本分支只为 Windows 7 x64 打包；macOS / Linux / ARM64 没有对应资产。
+    if platform.system() != "Windows" or platform.machine().lower() not in ("amd64", "x86_64", "x64"):
         return None
-    return f"tchMaterial-parser-{system[0]}-{arch}{system[1]}"
+    # CI 的 Resolve version from tag 步骤取 tag 去掉开头 v/V 的全文作为 APP_VERSION。
+    version = re.sub(r"^[vV]", "", tag) if isinstance(tag, str) else ""
+    return f"{_APP_NAME}-Setup-{version}.exe" if version else None
 
 
 @dataclass(frozen=True)
@@ -86,7 +88,7 @@ def _parse_release(data: object) -> Release:
     _version(tag)
     if data.get("html_url") != f"{RELEASES_URL}/tag/{tag}":
         raise UpdateError("发布来源与项目不符，已停止检查。")
-    name = platform_asset_name()
+    name = platform_asset_name(tag)
     if not name:
         return Release(tag, notice="未识别当前系统或架构，请通过原安装渠道更新。")
     assets = data.get("assets")
@@ -174,7 +176,7 @@ def download_update(
 ) -> Path:
     """用户确认后重新核对最新发布，完整性校验成功才发布文件。绝不覆盖已有程序。"""
     _check_cancelled(cancel)
-    if not release.can_download or release.filename != platform_asset_name():
+    if not release.can_download or release.filename != platform_asset_name(release.tag):
         raise UpdateError("未找到适用于当前系统的更新版本。")
     if release != check_for_updates(cancel):
         raise UpdateError("发布信息已变更，请重新检查更新。")

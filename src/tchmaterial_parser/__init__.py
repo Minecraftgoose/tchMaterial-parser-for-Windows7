@@ -5,7 +5,7 @@ Description: 国家中小学智慧教育平台 资源下载工具，支持批量
 Author: 肥宅水水呀、晨叶梦春 以及其他为本工具作出贡献的用户
 License: MIT
 Notes:
-    项目地址：https://github.com/happycola233/tchMaterial-parser
+    项目地址：https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7
 """
 from __future__ import annotations
 

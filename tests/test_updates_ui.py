@@ -25,7 +25,7 @@ def check_dialog(root, mode):
     theme.apply_theme(mode)
     root.update()
 
-    release = updates.Release("v5.1", "tchMaterial-parser-linux-x64", 1024, "0" * 64)
+    release = updates.Release("v5.1", "app", 1024, "0" * 64)
     with ExitStack() as stack:
         patch_attr = lambda obj, name, *args: stack.enter_context(patch.object(obj, name, *args))
         patch_attr(updates, "__version__", "5.0")

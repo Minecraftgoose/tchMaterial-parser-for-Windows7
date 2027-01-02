@@ -13,12 +13,12 @@
 | 教师备课授课 | `ndrs/tags/k12.json` | `ndrs/prepare_lesson/teachingmaterials/parts.json` | 顶层数组 |
 
 - 按 `hierarchies[].children[]` 递归读取 `tag_id`、`tag_name`。教材通过 `tag_paths` 归类。课程按所选分类树逐级匹配无序的 `tag_list`。空分类没有可下载的资源 ID。
-- [#70](https://github.com/happycola233/tchMaterial-parser/issues/70) 的年度来自 `tag_list` 中维度 `bknd` 的 `tag_name`。按学段、学科、版本、年级、册次的标签 ID（`zxxxd`、`zxxxk`、`zxxbb`、`zxxnj`、`zxxcc`）分别取最新年度，保留原始资源 ID。册次有时在可见分类树中被隐藏。未标年度或分组字段不全时保留原记录。
+- [上游 issue #70](https://github.com/happycola233/tchMaterial-parser/issues/70) 的年度来自 `tag_list` 中维度 `bknd` 的 `tag_name`。按学段、学科、版本、年级、册次的标签 ID（`zxxxd`、`zxxxk`、`zxxbb`、`zxxnj`、`zxxcc`）分别取最新年度，保留原始资源 ID。册次有时在可见分类树中被隐藏。未标年度或分组字段不全时保留原记录。
 - 目录缓存只保存分类、显示字段、公开封面地址和选册信息。有效期为 24 小时，过期仍可读取。刷新失败时保留上次成功的缓存。核验新数据时可为 `search` 加 `--refresh`。
 
 本次样本中，电子教材共 2,909 条。2,683 条没有年度标记，另外 226 条按标签归入 101 册。其中 77 册有两个年度，24 册有三个年度。逐册最新视图共 2,784 册。年度选择菜单和命令行的 `available_years` 来自同一份历年目录。
 
-这些教材覆盖 29 个版本标签。对全部 101 册核对了默认筛选和指定年度的结果。另从沪教版、冀教版、外研社版（主编孙有中）、译林版、人教版（主编吴欣）、科普版各取一册，分别查询最早和最新年度的详情。12 个资源 ID 和年度都与目录吻合，每对 PDF 的地址也不同。这部分核对的是元数据。下表另有 [#70](https://github.com/happycola233/tchMaterial-parser/issues/70) 截图中北师大版七年级英语各年度的实际下载结果。
+这些教材覆盖 29 个版本标签。对全部 101 册核对了默认筛选和指定年度的结果。另从沪教版、冀教版、外研社版（主编孙有中）、译林版、人教版（主编吴欣）、科普版各取一册，分别查询最早和最新年度的详情。12 个资源 ID 和年度都与目录吻合，每对 PDF 的地址也不同。这部分核对的是元数据。下表另有 [上游 issue #70](https://github.com/happycola233/tchMaterial-parser/issues/70) 截图中北师大版七年级英语各年度的实际下载结果。
 
 ## 从选册到附件
 
@@ -94,7 +94,7 @@ python src/cli.py inspect "https://basic.smartedu.cn/syncClassroom/classActivity
 | 盲校义务教育实验教师教学用书《体育与健康》一年级至二年级全一册 | 使用普通教材详情，只有 1 份 PDF，实测 258 页。与上面的专题一起下载，重复运行两项均跳过。 |
 | 北师大版七年级英语下册 | 默认选 [2025 年度](https://basic.smartedu.cn/tchMaterial/detail?contentType=assets_document&contentId=33469df9-57bf-d078-af19-1de3dbfabfe0)。与 [2024 年度](https://basic.smartedu.cn/tchMaterial/detail?contentType=assets_document&contentId=7901c4be-a21e-49b4-afe8-793e29be5fad) 的资源 ID 不同，原始 PDF 均为 182 页、76,946,669 字节。关闭书签后实际下载，两份原件的 SHA-256 相同。按相反顺序重复执行，两项均跳过。不同年度可以沿用同一个文件。 |
 | 外研社版（主编刘兆义）三年级英语上册 | 桌面版选 “全部年度”，同时勾选 2024、2025、2026 年度。预览共列出 211 项，按 PDF 筛选后点 “只选当前”，保留 3 份各带年度的 PDF，排除 208 项音频。此处只验证了预览与选择。 |
-| [#82](https://github.com/happycola233/tchMaterial-parser/issues/82) 的 [Unit 1 Period 1](https://basic.smartedu.cn/syncClassroom/classActivity?activityId=c7dd77bc-ea3f-1d69-7b26-a63e5432c4ab) | 整册列出 36 个课时。该课网页和详情解析均有 4 项。三份文档的 `custom_properties.format` 均为 `docx`，但可用文件为 PDF 转换版。实际下载的教学设计、学习任务单、课后练习分别为 5、2、3 页。 |
+| [上游 issue #82](https://github.com/happycola233/tchMaterial-parser/issues/82) 的 [Unit 1 Period 1](https://basic.smartedu.cn/syncClassroom/classActivity?activityId=c7dd77bc-ea3f-1d69-7b26-a63e5432c4ab) | 整册列出 36 个课时。该课网页和详情解析均有 4 项。三份文档的 `custom_properties.format` 均为 `docx`，但可用文件为 PDF 转换版。实际下载的教学设计、学习任务单、课后练习分别为 5、2、3 页。 |
 | 同一课时的视频 | 登录后的网页显示时长 11 分 51 秒，已观察到播放。修正播放请求后，登录状态下可读取 1080p、720p、480p、360p 清单。四档均声明加密，未下载分段。 |
 | 北师大版七年级英语上册 2026 年度配套听力 | 未登录时保存了 Making New Friends 的 Activity 2 音频。MP3 共 703,505 字节，44.1 kHz 双声道，时长约 29.28 秒，完整解码通过。 |
 | [电化学专题](https://basic.smartedu.cn/syncClassroom/classActivity?activityId=1f1c116a-8038-4b14-9bea-654927da5657&classHourId=lesson_1) | `lesson_1` 和 `lesson_2` 分别引用下标 0 至 3 和 4 至 7。各列出课程视频、课件、学习任务单、课后练习共 4 项。省略 `classHourId` 列出 8 项，传入不存在的 `lesson_3` 报错。 |

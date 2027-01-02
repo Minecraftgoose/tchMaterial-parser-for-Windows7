@@ -1,6 +1,6 @@
 # 用命令行查找和下载教学资源
 
-从 5.0 起，GitHub [发行页](https://github.com/happycola233/tchMaterial-parser/releases/latest) 同时提供桌面版和命令行版。需要在终端或脚本里批量处理时，下载文件名以 `tchMaterial-cli` 开头的版本，无需另装 Python 或 Tk。
+从 5.0 起，GitHub [发行页](https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7/releases/latest) 同时提供桌面版和命令行版。需要在终端或脚本里批量处理时，下载文件名以 `tchMaterial-cli` 开头的版本，无需另装 Python 或 Tk。
 
 ## 先运行一次
 

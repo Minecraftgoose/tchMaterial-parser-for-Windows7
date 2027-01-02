@@ -15,7 +15,7 @@ from src.tchmaterial_parser import updates
 
 BODY = b"synthetic release bytes"
 TAG = "v4.10"
-FILE = "tchMaterial-parser-windows-x64.exe"
+FILE = "tchMaterial-parser-for-Windows7-Setup-4.10.exe"
 SOURCE = f"{updates.RELEASES_URL}/download/{TAG}/{FILE}"
 CDN = "https://release-assets.githubusercontent.com/github-production-release-asset/test?sig=sample-test"
 
@@ -82,16 +82,27 @@ def github(monkeypatch):
     return adapter
 
 
-@pytest.mark.parametrize("system,arch,suffix", [
-    ("Windows", "AMD64", "windows-x64.exe"), ("Windows", "ARM64", "windows-arm64.exe"),
-    ("Darwin", "x86_64", "mac-x64.zip"), ("Darwin", "arm64", "mac-arm64.zip"),
-    ("Linux", "x86_64", "linux-x64"), ("Linux", "aarch64", "linux-arm64"),
-    ("Linux", "armv7l", None), ("Windows", "i386", None), ("unknown", "arm64", None),
+# 本分支 CI 只发布 Windows 7 x64 安装版，其余平台/架构都不应有匹配资产。
+@pytest.mark.parametrize("system,arch", [
+    ("Windows", "ARM64"), ("Darwin", "x86_64"), ("Darwin", "arm64"),
+    ("Linux", "x86_64"), ("Linux", "aarch64"), ("Linux", "armv7l"),
+    ("Windows", "i386"), ("unknown", "arm64"),
 ])
-def test_asset_follows_build_matrix(monkeypatch, system, arch, suffix):
+def test_no_asset_outside_win7_x64(monkeypatch, system, arch):
     monkeypatch.setattr(updates.platform, "system", lambda: system)
     monkeypatch.setattr(updates.platform, "machine", lambda: arch)
-    assert updates.platform_asset_name() == (f"tchMaterial-parser-{suffix}" if suffix else None)
+    assert updates.platform_asset_name(TAG) is None
+
+
+@pytest.mark.parametrize("tag,filename", [
+    ("v5.1", "tchMaterial-parser-for-Windows7-Setup-5.1.exe"),
+    ("5.0.1", "tchMaterial-parser-for-Windows7-Setup-5.0.1.exe"),
+    ("v5.1.2", "tchMaterial-parser-for-Windows7-Setup-5.1.2.exe"),
+])
+def test_asset_name_follows_release_tag(monkeypatch, tag, filename):
+    monkeypatch.setattr(updates.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(updates.platform, "machine", lambda: "AMD64")
+    assert updates.platform_asset_name(tag) == filename
 
 
 def test_check_only_requests_public_metadata_then_a_confirmed_download_rechecks_it(github, tmp_path):
@@ -139,7 +150,7 @@ def test_missing_or_bad_digest_disables_download(github, tmp_path, digest):
 
 def test_wrong_asset_or_mismatched_download_location_is_rejected(github, tmp_path):
     data = metadata()
-    data["assets"][0]["browser_download_url"] = SOURCE.replace("happycola233", "somebody")
+    data["assets"][0]["browser_download_url"] = SOURCE.replace("Minecraftgoose", "somebody")
     with pytest.raises(updates.UpdateError):
         updates._parse_release(data)
     data["assets"][0]["name"] = "../malicious.exe"

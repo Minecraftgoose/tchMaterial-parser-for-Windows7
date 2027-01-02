@@ -15,7 +15,7 @@ from .runtime import scaled
 from .widgets import scrollable_body, show_form
 
 PROJECT_URL = "https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7"
-LICENSE_URL = "https://github.com/happycola233/tchMaterial-parser/blob/main/LICENSE"
+LICENSE_URL = "https://github.com/Minecraftgoose/tchMaterial-parser-for-Windows7/blob/main/LICENSE"
 FLUENT_EMOJI_LICENSE_URL = "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE"
 
 def open_url(url: str, parent: tk.Toplevel) -> None: # 使用系统默认浏览器打开链接，并在失败时向用户给出明确提示
