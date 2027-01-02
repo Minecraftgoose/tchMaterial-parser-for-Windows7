@@ -1,4 +1,4 @@
-# Agent 指南（Windows 7 适配分支 · 上游 5.0 同步版）
+# Agent 指南
 
 这是一个面向[国家中小学智慧教育平台](https://basic.smartedu.cn/)的工具，用来解析并批量下载电子课本等资源。
 
@@ -10,7 +10,7 @@
 
 ## 编写规则
 
-1. 本分支是 **Windows 7 适配版**，代码与功能与上游 5.0 保持同步，但运行在 **Python 3.8.10**（Win7 能用的最后一版）。
+1. 本分支是 **Windows 7 适配版**，运行在 **Python 3.8.10**。
    - 所有模块顶部必须有 `from __future__ import annotations`；不得在运行时（非注解位置）使用 `X | Y` 或 `list[str]` 等下标泛型。
    - 不使用 `str.removeprefix`（3.9+）、`typing.TypeGuard`（3.10+，改用 `typing_extensions`）等新 API；兼容层放在 `platform_utils.py`。
    - 3.11 及更早版本不允许 f-string 中嵌套同类型引号，请使用下述格式：
@@ -25,7 +25,7 @@
    f"文本 {data["item"]}"
    ```
 
-2. 上游 5.0 的跨平台能力予以保留；但本分支的打包、CI 与版本号资源以 **Windows 7 x64** 为准（见 `installer.nsi`、`.github/workflows`、`requirements-win7.txt`）。
+2. 本分支的打包、CI 与版本号资源以 **Windows 7 x64** 为准（见 `installer.nsi`、`.github/workflows`、`requirements-win7.txt`）。
 3. 本程序同时具有 GUI 和 CLI，它们**共用业务逻辑**，应当**保持行为一致**。
 4. 确保代码**可维护性**：
    - 实现新功能时应**搜索已有实现**，不要出现冗余代码。
